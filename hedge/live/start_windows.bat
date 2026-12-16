@@ -6,13 +6,11 @@ python -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>&1
 if errorlevel 1 goto nopython
 where pythonw >nul 2>&1
 if errorlevel 1 goto nopython
+if not exist keys.env goto nokeys
+python -c "import websockets, cryptography" >nul 2>&1
+if errorlevel 1 goto nopackages
 start "" pythonw scanner.py --log logs\scanner.log %*
-if exist keys.env (
-  echo keys.env found: starting the live feeds too ^(log: logs\feeds.log^)
-  start "" pythonw feeds.py --log logs\feeds.log
-) else (
-  echo No keys.env: live feeds off, using 3-second checks only.
-)
+start "" pythonw feeds.py --log logs\feeds.log
 echo Starting...
 timeout /t 10 /nobreak >nul
 if exist logs\scanner.pid goto running
@@ -25,12 +23,21 @@ echo The scanner is running in the background. You can close this window.
 echo Keep the PC on and awake. Use stop_windows.bat to stop it early. Last messages:
 :tail
 echo.
-powershell -NoProfile -Command "if (Test-Path logs\scanner.log) { Get-Content logs\scanner.log -Tail 8 }"
+powershell -NoProfile -Command "if (Test-Path logs\scanner.log) { Get-Content logs\scanner.log -Tail 6 }; if (Test-Path logs\feeds.log) { Get-Content logs\feeds.log -Tail 6 }"
 echo.
 pause
 exit /b 0
 :nopython
 echo Python 3.11 or newer was not found.
 echo Install it from https://www.python.org/downloads/ and tick "Add python.exe to PATH", then run this again.
+pause
+exit /b 1
+:nokeys
+echo keys.env is missing. Prices now come only from the live feeds, which need your API keys.
+echo Copy keys.env.example to keys.env in this folder and fill it in, then run this again.
+pause
+exit /b 1
+:nopackages
+echo The live-feed packages are missing. In the repo folder run:  pip install -r requirements.txt
 pause
 exit /b 1

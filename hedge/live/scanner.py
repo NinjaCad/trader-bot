@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""WATCH-ONLY live recorder for tonight's NBA games on Kalshi + Polymarket US.
+"""WATCH-ONLY recorder for tonight's NBA games on Kalshi + Polymarket US: finds the games, records Kalshi trades,
+scores and final results. Order books come from the live feeds in feeds.py (needs keys.env); this file no longer polls them.
 Public, unauthenticated GET requests only. There is no login, key or order code in this file.
 
 Writes to logs/<ET date>/ (append-only, so stopping and restarting continues the same night):
   games.json    matched games, team mapping and the rules text from both sites
-  quotes.csv    one row per game per poll: best bid/ask + size for each team on each site
-  locks.csv     every poll where buying both teams costs < $1 after fees (at the cheapest Poly fee tier or better)
-  depth.jsonl   order-book levels near 50c (queue sizes for the limit-order check)
+  (quotes.csv, locks.csv, depth.jsonl and feed_*.* are written by feeds.py from the live feeds)
   trades.csv    Kalshi public trades, de-duplicated
   scores.jsonl  Kalshi live score/clock feed
   results.json  final winners
@@ -129,7 +128,7 @@ def stopping(): return STOP or os.path.exists(STOPFILE)          # stop_windows.
 def main():
     global STOP
     ap = argparse.ArgumentParser(); ap.add_argument("--date"); ap.add_argument("--hours", type=float, default=8); ap.add_argument("--minutes", type=float)
-    ap.add_argument("--interval", type=float, default=3); ap.add_argument("--out")
+    ap.add_argument("--interval", type=float, default=5); ap.add_argument("--out")
     ap.add_argument("--log", help="append messages to this file instead of the screen"); a = ap.parse_args()
     os.makedirs(LOGS, exist_ok=True)
     if a.log: sys.stdout = sys.stderr = open(a.log, "a", buffering=1, encoding="utf-8")
@@ -158,8 +157,7 @@ def main():
         for r in csv.DictReader(open(fp("trades.csv"))):
             seen.add(r["trade_id"]); last[r["ticker"]] = max(last.get(r["ticker"], 0), epoch(r["ts"]))
     began = time.time()
-    q, lk, tr = Table(fp("quotes.csv"), Q), Table(fp("locks.csv"), L), Table(fp("trades.csv"), T)
-    dep, sco = open(fp("depth.jsonl"), "a"), open(fp("scores.jsonl"), "a")
+    tr = Table(fp("trades.csv"), T); sco = open(fp("scores.jsonl"), "a")
     pool = ThreadPoolExecutor(12); tick_of = {g["tickers"][t]: (g, t) for g in games for t in g["teams"]}
     n = nl = 0; t_st = t_hb = 0; did_tr, did_sc = {}, {}; end = began + (a.minutes * 60 if a.minutes else a.hours * 3600)
 
@@ -191,40 +189,7 @@ def main():
     while not stopping() and time.time() < end:
         c0 = time.time(); act = [g for g in games if g["id"] not in res]
         if not act: log("all games settled"); break
-        kf = pool.submit(get, K + "/markets/orderbooks", [("tickers", x) for g in act for x in g["tickers"].values()])
-        # The gateway's CDN reuses answers for up to 30s, which would invent fake gaps; a changing query value asks for the current book.
-        pf = {g["id"]: pool.submit(get, f"{P}/markets/{g['slug']}/book", {"t": int(c0 * 1000)}) for g in act}
-        kd, _, kt = kf.result(); kb = {}
-        for o in (kd or {}).get("orderbooks", []):
-            kb[o["ticker"]] = (lv(o["orderbook_fp"].get("yes_dollars")), lv(o["orderbook_fp"].get("no_dollars")))
-        for g in act:
-            pd, age, pt = pf[g["id"]].result(); md = (pd or {}).get("marketData") or {}; state = md.get("state", "NO_DATA")
-            bids = lv([(x["px"]["value"], x["qty"]) for x in md.get("bids") or []]); asks = lv([(x["px"]["value"], x["qty"]) for x in md.get("offers") or []])
-            now = iso(c0); ph = "pre" if c0 < g["start"] else "live"; gap = round(abs(kt - pt) * 1000)
-            row = dict(ts=now, game=g["id"], phase=ph, gap_ms=gap, poly_cache_age=age, poly_state=state); opt = {}
-            d = dict(ts=now, game=g["id"], k={}, p={"bids": sorted(bids.items())[::-1][:5], "asks": sorted(asks.items())[:5]})
-            for s, t, o in (("A", *g["teams"]), ("B", *g["teams"][::-1])):
-                yb, nb = kb.get(g["tickers"][t], ({}, {})); oyb = kb.get(g["tickers"][o], ({}, {}))[0]
-                ka, kas = best(comp(nb), False); kbid, kbs = best(yb, True); kn, kns = best(comp(oyb), False)
-                pa, pas = best(asks if g["poly_long"] == t else comp(bids), False); pb, pbs = best(bids if g["poly_long"] == t else comp(asks), True)
-                row.update({f"{s}_team": t, f"{s}_k_ask": ka, f"{s}_k_asksz": kas, f"{s}_k_bid": kbid, f"{s}_k_bidsz": kbs, f"{s}_kno_ask": kn, f"{s}_kno_asksz": kns,
-                            f"{s}_p_ask": pa, f"{s}_p_asksz": pas, f"{s}_p_bid": pb, f"{s}_p_bidsz": pbs})
-                d["k"][t] = {str(p): z for p, z in yb.items() if .40 <= p <= .56}
-                ks = [x for x in ((ka, -kas, "yes", kas), (kn, -kns, "no-on-other", kns)) if x[0]]
-                opt[s] = {"K": min(ks) if ks else None, "P": (pa, 0, "poly", pas) if pa and state == "MARKET_STATE_OPEN" else None}
-            q.add(row); dep.write(json.dumps(d) + "\n"); n += 1
-            for va in "KP":
-                for vb in "KP":
-                    A, B = opt["A"][va], opt["B"][vb]
-                    if not A or not B or (va != vb and A[0] + B[0] >= 1): continue
-                    gross = A[0] + B[0]; pr = {}
-                    for th in THETAS:
-                        f = sum((K_TAKER if v == "K" else th) * x[0] * (1 - x[0]) for v, x in ((va, A), (vb, B))); pr[f"profit_{th}"] = round(1 - gross - f, 5)
-                    if max(pr.values()) <= 0: continue
-                    lk.add(dict(ts=now, game=g["id"], phase=ph, gap_ms=gap, poly_cache_age=age, combo=f"{va}+{vb}", teamA=g["teams"][0], pxA=A[0], viaA=A[2],
-                                teamB=g["teams"][1], pxB=B[0], viaB=B[2], size=min(A[3], B[3]), gross=round(gross, 4), **pr)); nl += 1
-                    if pr["profit_0.11"] > 0: log(f"UNDER $1: {g['id'][10:]} {va}+{vb} {g['teams'][0]} {A[0]} + {g['teams'][1]} {B[0]} profit/pair ${pr['profit_0.11']:.4f} size {min(A[3], B[3]):.0f}")
-        q.flush(); lk.flush(); dep.flush()
+        # Order books now come only from the live feeds (feeds.py). This loop just keeps trades, scores and results.
         pull_trades(due(tickers(act), did_tr, 9, 8))
         by_id = {g["id"]: g for g in act if g["milestone"] and c0 > g["start"] - 900}
         for g in map(by_id.get, due(by_id, did_sc, 15, 4)):
@@ -239,11 +204,11 @@ def main():
                     pull_trades(tickers([g])); st = get(f"{P}/markets/{g['slug']}/settlement")[0]
                     res[g["id"]] = dict(winner=w[0], at=iso(), poly_settlement=st, poly_long=g["poly_long"])
                     json.dump(res, open(fp("results.json"), "w"), indent=1); log("SETTLED", g["id"], "winner", w[0], "| Poly settlement", st)
-        if c0 - t_hb > 300: t_hb = c0; log(f"alive: {len(act)} games, {n} snapshots, {nl} under-$1 rows (any fee tier), {len(seen)} trades")
+        if c0 - t_hb > 300: t_hb = c0; log(f"alive: {len(act)} games, {len(seen)} trades")
         while not stopping() and time.time() < c0 + a.interval: time.sleep(0.1)
     if act := [g for g in games if g["id"] not in res]: pull_trades(tickers(act))
-    for x in (q, lk, tr): x.flush()
-    log("stopped;", n, "snapshots,", nl, "under-$1 rows,", len(seen), "trades"); pool.shutdown(wait=False, cancel_futures=True)
+    tr.flush()
+    log("stopped;", len(seen), "trades"); pool.shutdown(wait=False, cancel_futures=True)
 
 if __name__ == "__main__":
     try: main()

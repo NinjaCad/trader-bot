@@ -53,6 +53,9 @@ class State:
         s.w = csv.writer(s.lf)
         if new: s.w.writerow(["ts", "game", "combo", "teamA", "pxA", "szA", "teamB", "pxB", "szB", "k_age_ms", "p_age_ms", "gross"] + [f"profit_{t}" for t in THETAS])
         s.raw = {"K": open(os.path.join(D, "feed_kalshi.jsonl"), "a"), "P": open(os.path.join(D, "feed_poly.jsonl"), "a")}
+        import scanner as sc                      # same CSV layout as before, so report.py keeps working
+        s.q = sc.Table(os.path.join(D, "quotes.csv"), sc.Q); s.lk = sc.Table(os.path.join(D, "locks.csv"), sc.L)
+        s.dep = open(os.path.join(D, "depth.jsonl"), "a"); s.last_q = {}
         s.count = {"K": 0, "P": 0}; s.status = {"K": "not started", "P": "not started"}; s.n_locks = 0
 
     def best_ask(s, game, team, venue):
@@ -70,8 +73,31 @@ class State:
             return (min(bk["asks"]), bk["asks"][min(bk["asks"])]) if bk["asks"] else None
         return (round(1 - max(bk["bids"]), 4), bk["bids"][max(bk["bids"])]) if bk["bids"] else None
 
+    def snapshot(s, game, t):
+        """quotes.csv + depth.jsonl rows (at most 4 per second per game)."""
+        if t - s.last_q.get(game, 0) < 0.25: return
+        s.last_q[game] = t; g = s.g[game]; ts = dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat(timespec="milliseconds")
+        pb = s.pb.get(g["slug"])
+        row = dict(ts=ts, game=game, phase="pre" if t < g.get("start", 0) else "live", gap_ms=0, poly_cache_age=0,
+                   poly_state="MARKET_STATE_OPEN" if pb else "NO_DATA")
+        for side, team in zip("AB", g["teams"]):
+            other = next(x for x in g["teams"] if x != team)
+            b = s.kb.get(g["tickers"][team], {}); o = s.kb.get(g["tickers"][other], {})
+            ka = (round(1 - max(b["no"]), 4), b["no"][max(b["no"])]) if b.get("no") else (None, 0)
+            kb_ = (max(b["yes"]), b["yes"][max(b["yes"])]) if b.get("yes") else (None, 0)
+            kn = (round(1 - max(o["yes"]), 4), o["yes"][max(o["yes"])]) if o.get("yes") else (None, 0)
+            pa = s.best_ask(game, team, "P") or (None, 0)
+            if pb and g["poly_long"] == team: pbid = (max(pb["bids"]), pb["bids"][max(pb["bids"])]) if pb["bids"] else (None, 0)
+            elif pb: pbid = (round(1 - min(pb["asks"]), 4), pb["asks"][min(pb["asks"])]) if pb["asks"] else (None, 0)
+            else: pbid = (None, 0)
+            row.update({f"{side}_team": team, f"{side}_k_ask": ka[0], f"{side}_k_asksz": ka[1], f"{side}_k_bid": kb_[0], f"{side}_k_bidsz": kb_[1],
+                        f"{side}_kno_ask": kn[0], f"{side}_kno_asksz": kn[1], f"{side}_p_ask": pa[0], f"{side}_p_asksz": pa[1], f"{side}_p_bid": pbid[0], f"{side}_p_bidsz": pbid[1]})
+        s.q.add(row); s.q.flush()
+        k = {team: {str(p): z for p, z in s.kb.get(g["tickers"][team], {}).get("yes", {}).items() if .40 <= p <= .56} for team in g["teams"]}
+        s.dep.write(json.dumps(dict(ts=ts, game=game, k=k)) + "\n"); s.dep.flush()
+
     def evaluate(s, game):
-        g = s.g[game]; a, b = g["teams"]; t = time.time()
+        g = s.g[game]; a, b = g["teams"]; t = time.time(); s.snapshot(game, t)
         for va, vb in (("K", "P"), ("P", "K")):
             A, B = s.best_ask(game, a, va), s.best_ask(game, b, vb)
             if not A or not B or A[0] + B[0] >= 1: continue
@@ -82,6 +108,9 @@ class State:
             if max(pr) <= 0: continue
             ka = round((t - s.t_k.get(game, t)) * 1000); pa = round((t - s.t_p.get(game, t)) * 1000)
             s.w.writerow([now_iso(), game, f"{va}+{vb}", a, A[0], A[1], b, B[0], B[1], ka, pa, round(gross, 4)] + pr); s.lf.flush(); s.n_locks += 1
+            s.lk.add(dict(ts=now_iso(), game=game, phase="pre" if t < g.get("start", 0) else "live", gap_ms=0, poly_cache_age=0, combo=f"{va}+{vb}",
+                          teamA=a, pxA=A[0], viaA="feed", teamB=b, pxB=B[0], viaB="feed", size=min(A[1], B[1]), gross=round(gross, 4),
+                          **{f"profit_{th}": x for th, x in zip(THETAS, pr)})); s.lk.flush()
             if pr[2] > 0: log(f"UNDER $1 (feed): {game[10:]} {va}+{vb} {a} {A[0]} + {b} {B[0]} profit/pair ${pr[2]:.4f} size {min(A[1], B[1]):.0f}")
 
     def raw_write(s, v, m):

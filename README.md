@@ -16,15 +16,15 @@ orders. Every request is a public, read-only one.
    start_windows.bat
    ```
 
-**Optional: live feeds (instant price updates instead of every 3 seconds).** Both sites only stream prices to
-accounts with an API key. In `hedge\live`, copy `keys.env.example` to `keys.env`, fill in your Kalshi and Polymarket US
+**Required: API keys for the live feeds.** Prices come only from both sites' live feeds (instant updates), and both
+sites only stream prices to accounts with an API key. In `hedge\live`, copy `keys.env.example` to `keys.env`, fill in your Kalshi and Polymarket US
 keys (instructions inside), save the Kalshi private key file there as `kalshi_private_key.pem`, then run once:
 
 ```
 pip install -r requirements.txt
 ```
 
-`start_windows.bat` then starts the feeds automatically, and `python feed_report.py` shows what they caught.
+`start_windows.bat` starts the feeds and the scanner (which finds the games and records trades, scores and results), and `python feed_report.py` shows what they caught.
 `keys.env` and `.pem` files are never uploaded to GitHub. Never share them: they belong to your accounts.
 
 Start it before the first tip-off (often 4 PM Pacific). It records that night's games in the background, then stops when all
@@ -46,8 +46,8 @@ On a Mac, use `./start.sh`, `./stop.sh` and `python3 report.py` instead.
 Logs, downloaded data and result files are not in this repo; the scripts create them.
 
 **`hedge/live/` - live scanner**
-- `scanner.py` - records prices, order books, trades and scores for tonight's NBA games on both sites
-- `feeds.py` - optional live WebSocket feeds from both sites (needs API keys in `keys.env`)
+- `scanner.py` - finds tonight's NBA games on both sites and records Kalshi trades, scores and results
+- `feeds.py` - live WebSocket order books from both sites (needs API keys in `keys.env`)
 - `feed_report.py` - what the live feeds caught, timed to the millisecond
 - `report.py` - was buying both teams ever under $1 after fees, and would resting limit orders have filled?
 - `start_windows.bat`, `stop_windows.bat`, `start.sh`, `stop.sh` - start and stop it in the background
