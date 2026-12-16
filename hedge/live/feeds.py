@@ -3,7 +3,7 @@
 for the games scanner.py found tonight, and logs every moment buying both teams across the two
 sites costs less than $1 after fees, timed to the millisecond.
 
-No order code here. Both sites only allow their live feeds with an API key, so this needs keys:
+No order code here. Both sites only allow their live feeds with an API key (auth per docs.polymarket.us agent skill and kalshi.com/AGENTS.md), so this needs keys:
 put them in hedge/live/keys.env (never committed; see keys.env.example). Treat the keys like
 passwords: they belong to your accounts and could be used to trade if someone else got them.
 
@@ -191,40 +191,44 @@ def plevels(rows):
         if p is not None and q and q > 0: out[round(p, 4)] = q
     return out
 
+PWS = "wss://api.polymarket.us/v1/ws/markets"; PPATH = "/v1/ws/markets"
+
+def poly_headers(key_id, secret):
+    """Polymarket US auth (docs.polymarket.us agent skill): Ed25519 over timestamp + 'GET' + path."""
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+    raw = base64.b64decode(secret); seed = raw[:32]
+    key = ed25519.Ed25519PrivateKey.from_private_bytes(seed)
+    ts = str(int(time.time() * 1000))
+    sig = key.sign((ts + "GET" + PPATH).encode())
+    return {"X-PM-Access-Key": key_id, "X-PM-Timestamp": ts, "X-PM-Signature": base64.b64encode(sig).decode()}
+
 async def poly(S, keys, stop):
     kid, sec = keys.get("POLYMARKET_KEY_ID"), keys.get("POLYMARKET_SECRET_KEY")
     if not (kid and sec):
         S.status["P"] = "off: no POLYMARKET_KEY_ID / POLYMARKET_SECRET_KEY in keys.env"; log(S.status["P"]); return
-    try: from polymarket_us import PolymarketUS
-    except ImportError:
-        S.status["P"] = "off: run  pip install -r requirements.txt  (polymarket-us missing)"; log(S.status["P"]); return
-    backoff = 1
+    backoff = 1; bad = 0
     while not stop():
         try:
-            client = PolymarketUS(key_id=kid, secret_key=sec); ws = client.ws.markets(); bad = [0]
-            def on_book(data):
-                try:
-                    m = data if isinstance(data, (dict, list)) else json.loads(data)
-                    S.raw_write("P", m)
-                    slug = find_val(m, ("marketSlug", "slug", "symbol"))
-                    if slug not in S.slug:
-                        if len(S.slug) == 1: slug = next(iter(S.slug))
-                        else: return
-                    b = find(m, ("bids", "offers", "asks"))
-                    if b is None: bad[0] += 1; return
-                    S.pb[slug] = {"bids": plevels(b.get("bids")), "asks": plevels(b.get("offers", b.get("asks")))}
-                    game = S.slug[slug]; S.t_p[game] = time.time(); S.evaluate(game)
-                except Exception as e: log("Polymarket US message not understood:", type(e).__name__, str(e)[:100])
-            ws.on("market_data", on_book)
-            ws.on("error", lambda e: log("Polymarket US feed error:", str(e)[:200]))
-            await ws.connect()
+            ws = await ws_connect(PWS, poly_headers(kid, sec))
             slugs = list(S.slug)
-            for i in range(0, len(slugs), 10):
-                await ws.subscribe(f"md-{i}", "SUBSCRIPTION_TYPE_MARKET_DATA", slugs[i:i + 10])
+            for i in range(0, len(slugs), 100):     # max 100 markets per subscription
+                await ws.send(json.dumps({"subscribe": {"requestId": f"md-{i}", "subscriptionType": "SUBSCRIPTION_TYPE_MARKET_DATA", "marketSlugs": slugs[i:i + 100]}}))
             S.status["P"] = "connected"; log("Polymarket US feed connected,", len(slugs), "markets"); backoff = 1
             while not stop():
-                await asyncio.sleep(1)
-                if bad[0] and bad[0] % 50 == 1: log("Polymarket US: messages without a book seen:", bad[0], "(raw log kept)")
+                try: raw = await asyncio.wait_for(ws.recv(), 1)
+                except asyncio.TimeoutError: continue
+                m = json.loads(raw); S.raw_write("P", m)
+                if find(m, ("error",)) is not None and find(m, ("bids", "offers")) is None:
+                    log("Polymarket US feed message:", json.dumps(m)[:200]); continue
+                b = find(m, ("bids", "offers"))
+                if b is None: continue                  # heartbeats, acks
+                slug = find_val(m, ("marketSlug", "slug", "symbol"))
+                if slug not in S.slug:
+                    bad += 1
+                    if bad % 50 == 1: log("Polymarket US: book without a known market slug:", json.dumps(m)[:200])
+                    continue
+                S.pb[slug] = {"bids": plevels(b.get("bids")), "asks": plevels(b.get("offers"))}
+                game = S.slug[slug]; S.t_p[game] = time.time(); S.evaluate(game)
             await ws.close()
         except Exception as e:
             S.status["P"] = f"reconnecting after {type(e).__name__}: {str(e)[:120]}"; log("Polymarket US feed:", S.status["P"])
