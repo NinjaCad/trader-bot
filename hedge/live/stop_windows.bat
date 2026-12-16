@@ -5,6 +5,7 @@ if not exist logs\scanner.pid goto notrunning
 echo stop> logs\stop.request
 echo Stopping...
 for /l %%i in (1,1,40) do if exist logs\scanner.pid timeout /t 1 /nobreak >nul
+for /l %%i in (1,1,20) do if exist logs\feeds.pid timeout /t 1 /nobreak >nul
 if not exist logs\scanner.pid goto stopped
 set /p SCANPID=<logs\scanner.pid
 tasklist /fi "PID eq %SCANPID%" | findstr /i "python" >nul

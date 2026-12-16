@@ -1,2 +1,6 @@
-# Only hedge/hedge_round3.py needs this. The live scanner and report use plain Python.
+# Live feeds (hedge/live/feeds.py): needed only if you add API keys in hedge/live/keys.env
+websockets>=12
+cryptography>=42
+polymarket-us
+# Only hedge/hedge_round3.py needs this. The 3-second scanner and report use plain Python.
 numpy

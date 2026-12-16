@@ -6,6 +6,9 @@ Run these from this folder.
 | Start / resume | `start_windows.bat` | `./start.sh` |
 | Stop early | `stop_windows.bat` | `./stop.sh` |
 | Report (any time) | `python report.py` | `python3 report.py` |
+| Live-feed report | `python feed_report.py` | `python3 feed_report.py` |
+
+Live feeds start automatically when `keys.env` exists (copy `keys.env.example`; `pip install -r ../../requirements.txt` once). They stop when the scanner stops. Log: `logs/feeds.log`.
 
 Extra start options: `--date 2026-12-16 --hours 8`. Report for one night: `python report.py 2026-12-16`.
 Logs: `logs/<date>/`; running log `logs/scanner.log`. Stops itself when all games settle or after 8 hours.

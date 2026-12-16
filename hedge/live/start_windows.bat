@@ -7,6 +7,12 @@ if errorlevel 1 goto nopython
 where pythonw >nul 2>&1
 if errorlevel 1 goto nopython
 start "" pythonw scanner.py --log logs\scanner.log %*
+if exist keys.env (
+  echo keys.env found: starting the live feeds too ^(log: logs\feeds.log^)
+  start "" pythonw feeds.py --log logs\feeds.log
+) else (
+  echo No keys.env: live feeds off, using 3-second checks only.
+)
 echo Starting...
 timeout /t 10 /nobreak >nul
 if exist logs\scanner.pid goto running
