@@ -1,0 +1,2 @@
+# Only hedge/hedge_round3.py needs this. The live scanner and report use plain Python.
+numpy

@@ -1,0 +1,18 @@
+# data, logs and generated results stay on the machine that made them
+data/
+hedge/data/
+hedge/live/logs/
+*.log
+positions.csv
+scan.log
+*.txt
+!requirements.txt
+orig/
+
+# never commit keys
+.env
+*.pem
+*.key
+
+__pycache__/
+.DS_Store
