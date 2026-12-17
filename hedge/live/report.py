@@ -68,11 +68,10 @@ for d in jl("depth.jsonl"): dep[d["game"]].append((ep(d["ts"]), d["k"]))
 for r in rows("trades.csv"):
     if r["block"] == "0": tr[r["ticker"]].append((ep(r["ts"]), float(r["yes_price"]), float(r["count"]), r["taker_book_side"]))
 for x in tr.values(): x.sort()
-half, tip = {}, {}
+tip = {}
 for s in jl("scores.jsonl"):
     d = s["d"].get("details", s["d"]); t = ep(s["ts"])
     if (d.get("period") or 0) >= 1 and d.get("status") not in ("scheduled", None): tip.setdefault(s["game"], t)
-    if (d.get("period") or 0) >= 3: half.setdefault(s["game"], (t, abs(d["home_points"] - d["away_points"])))
 
 def place(g, team, t0, L, strict):
     """Returns (fill_time or None, price, was_taker, queue_ahead, note)."""
@@ -107,7 +106,7 @@ def pnl(g, h, mk):
         if leg and leg[0]: tot += (team == win) - leg[1] - (KT if leg[2] else mk) * leg[1] * (1 - leg[1])
     return tot
 first = {g: ep(rs[0]["ts"]) for g, rs in by.items()}
-starts = (("from when we started watching", first), ("from tip-off", {g: tip.get(g, games[g]["start"]) for g in by}), ("from 2nd-half start, only if within 8 points", {g: t for g, (t, m) in half.items() if m <= 8}))
+starts = (("from when we started watching", first), ("from tip-off", {g: tip.get(g, games[g]["start"]) for g in by}))
 for lab, t0 in starts:
     for L in (.47, .48):
         for strict in (True, False):

@@ -50,6 +50,7 @@ Logs, downloaded data and result files are not in this repo; the scripts create 
 - `feeds.py` - live WebSocket order books from both sites (needs API keys in `keys.env`)
 - `feed_report.py` - what the live feeds caught, timed to the millisecond
 - `report.py` - was buying both teams ever under $1 after fees, and would resting limit orders have filled?
+- `summary.py` (double-click `summary.bat`) - trades, money spent and paper profit for each strategy, per night and in total
 - `start_windows.bat`, `stop_windows.bat`, `start.sh`, `stop.sh` - start and stop it in the background
 
 **`hedge/` - backtests of buying both teams in one game**
@@ -57,6 +58,7 @@ Logs, downloaded data and result files are not in this repo; the scripts create 
 - `tennis_fetch.py`, `tennis_match.py` - download tennis markets and match them between sites
 - `round2.py` - shared simulation code; `part1_3.py` - halftime filter and limit orders; `part2.py` - tennis
 - `rank.py` - which sports are most liquid
+- `nba_history_fetch.py`, then `nba_history_test.py` - download past NBA games and paper-test strategies on last season and this season
 - `hedge_round3.py` - liquidity plus blowout filter (needs `pip install -r requirements.txt`)
 - `check.py` - data checks
 - `hedge_original.py`, `hedge_fixed_data_original_sim.py` - older versions, kept for comparison
