@@ -29,7 +29,10 @@ def pages(path, key, p):
 def trades(ticker, a, b):
     """Every public trade of one market between two unix times, one row per second (see top). Returns (rows, number of trades)."""
     sec, n = {}, 0
-    for t in pages("/markets/trades", "trades", {"ticker": ticker, "limit": 1000, "min_ts": int(a), "max_ts": int(b) + 1}):
+    def both_places():                                  # trades older than about two months are only at /historical/trades
+        for path in ("/markets/trades", "/historical/trades"):
+            if n == 0: yield from pages(path, "trades", {"ticker": ticker, "limit": 1000, "min_ts": int(a), "max_ts": int(b) + 1})
+    for t in both_places():
         s = int(iso(t["created_time"])); y = float(t["yes_price_dollars"]); r = sec.setdefault(s, [s] + [None] * 6 + [0.0]); n += 1
         i = 1 if t["taker_side"] == "yes" else 4        # trades arrive newest first, so the first one seen is the last in its second
         r[i] = y if r[i] is None else min(r[i], y); r[i + 1] = y if r[i + 1] is None else max(r[i + 1], y)
@@ -48,6 +51,7 @@ def game(ev, ms, both=False, start=None, out=OUT, **extra):
     end = iso(m["close_time"])
     if d is None:
         start = int(start or iso(m["occurrence_datetime"]) - 3 * 3600); rows, n = trades(m["ticker"], start, end)
+        if not n: return "no trades found"
         d = {"event": ev, "ticker": m["ticker"], "yes_team": m["yes_sub_title"], "no_team": o["yes_sub_title"], "yes_won": m["result"] == "yes", "start": start, "close": m["close_time"], "trades": n, **extra, "rows": rows}
     if both:
         t2 = next(x["ticker"] for x in ms if x["ticker"] != d["ticker"]); rows, n = trades(t2, d["start"], end); d.update(ticker2=t2, trades2=n, rows2=rows)
