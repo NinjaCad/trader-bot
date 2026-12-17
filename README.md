@@ -11,8 +11,8 @@ orders. Every request is a public, read-only one.
 4. Open Command Prompt and run:
 
    ```
-   git clone https://github.com/NinjaCad/Prediction-Market-Trading.git
-   cd Prediction-Market-Trading\hedge\live
+   git clone https://github.com/NinjaCad/trader-bot.git
+   cd trader-bot\hedge\live
    start_windows.bat
    ```
 
@@ -53,14 +53,13 @@ Logs, downloaded data and result files are not in this repo; the scripts create 
 - `summary.py` (double-click `summary.bat`) - trades, money spent and paper profit for each strategy, per night and in total
 - `start_windows.bat`, `stop_windows.bat`, `start.sh`, `stop.sh` - start and stop it in the background
 
-**`hedge/` - backtests of buying both teams in one game**
-- `hedge.py fetch`, then `hedge.py run` - main backtest. The download is large (over 1 GB) and can be resumed
-- `tennis_fetch.py`, `tennis_match.py` - download tennis markets and match them between sites
-- `round2.py` - shared simulation code; `part1_3.py` - halftime filter and limit orders; `part2.py` - tennis
-- `rank.py` - which sports are most liquid
-- `nba_history_fetch.py`, then `nba_history_test.py` - download past NBA games and paper-test strategies on last season and this season
-- `hedge_round3.py` - liquidity plus blowout filter (needs `pip install -r requirements.txt`)
-- `check.py` - data checks
+**`hedge/` - tests on past games** (results: `docs/STRATEGIES.md`)
+- `download_nba.bat` - double-click to download NBA trades by the second; safe to stop and restart
+- `second_fetch.py`, `season_fetch.py` - the downloads it runs: last 37 days, and the 2025-26 season with real tip-off times
+- `second_test.py` - strategies on by-the-second data, one report per sport
+- `live_vs_past.py` - same games seen live, by the second and in 1-minute candles
+- `candle_check.py`, `season_survey.py` - what 1-minute candles hide; which past seasons Kalshi has
+- `nba_history_fetch.py`, then `nba_history_test.py` - 1,871 NBA games in 1-minute candles
 
 **Top folder - longshot test (buy No on 1-10c outcomes, $10 fake per bet)**
 - `backtest.py fetch`, then `backtest.py run` - past resolved markets
