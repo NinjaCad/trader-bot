@@ -1,7 +1,8 @@
 """Past games BY THE SECOND: every public Kalshi trade from tip-off to settlement, grouped per second.
 Public, read-only, no keys, no orders. Cached and resumable. One market per game (its No side is the other team).
 Row = [unix second, lowest/highest/last Yes price when a buyer of Yes took the ask, same three when a buyer of No hit the bid, contracts]
-(None where that side did not trade in that second). Usage: python3 second_fetch.py [SERIES ...]
+(None where that side did not trade in that second). Usage: python3 second_fetch.py [SERIES ...] [--both]
+--both also saves the other team's market (rows2); on games already saved it only adds what is missing.
 Sports with many games use a fixed random sample. Volume floor is low on purpose: big total volume is partly caused by close games."""
 import gzip, json, os, random, sys, time, threading
 from concurrent.futures import ThreadPoolExecutor
@@ -25,34 +26,51 @@ def pages(path, key, p):
         d = get(path, dict(p, cursor=cur)); yield from d.get(key) or []
         cur = d.get("cursor")
         if not cur or not d.get(key): return
-def game(ev, ms):
-    f = os.path.join(OUT, ev + ".json.gz")
-    if os.path.exists(f): return "cached"
-    ms = sorted(ms, key=lambda m: -float(m["volume_fp"])); m, o = ms
-    if sorted(x["result"] for x in ms) != ["no", "yes"]: return "no clear winner"
-    start = int(iso(m["occurrence_datetime"]) - 3 * 3600); sec, n = {}, 0
-    for t in pages("/markets/trades", "trades", {"ticker": m["ticker"], "limit": 1000, "min_ts": start, "max_ts": int(iso(m["close_time"])) + 1}):
+def trades(ticker, a, b):
+    """Every public trade of one market between two unix times, one row per second (see top). Returns (rows, number of trades)."""
+    sec, n = {}, 0
+    for t in pages("/markets/trades", "trades", {"ticker": ticker, "limit": 1000, "min_ts": int(a), "max_ts": int(b) + 1}):
         s = int(iso(t["created_time"])); y = float(t["yes_price_dollars"]); r = sec.setdefault(s, [s] + [None] * 6 + [0.0]); n += 1
         i = 1 if t["taker_side"] == "yes" else 4        # trades arrive newest first, so the first one seen is the last in its second
         r[i] = y if r[i] is None else min(r[i], y); r[i + 1] = y if r[i + 1] is None else max(r[i + 1], y)
         if r[i + 2] is None: r[i + 2] = y
         r[7] = round(r[7] + float(t["count_fp"]), 2)
-    with gzip.open(f + ".tmp", "wt") as g:
-        json.dump({"event": ev, "ticker": m["ticker"], "yes_team": m["yes_sub_title"], "no_team": o["yes_sub_title"], "yes_won": m["result"] == "yes",
-                   "start": start, "close": m["close_time"], "trades": n, "rows": [sec[s] for s in sorted(sec)]}, g)
-    os.replace(f + ".tmp", f); return "ok"
+    return [sec[s] for s in sorted(sec)], n
+def game(ev, ms, both=False, start=None, out=OUT, **extra):
+    """Save one game. both: also save the other team's market as rows2 (its own Yes prices), because many buyers of a team use that team's market."""
+    f = os.path.join(out, ev + ".json.gz"); d = None
+    if os.path.exists(f):
+        if not both: return "cached"
+        with gzip.open(f, "rt") as g: d = json.load(g)
+        if "rows2" in d: return "cached"
+    ms = sorted(ms, key=lambda m: -float(m["volume_fp"])); m, o = ms
+    if sorted(x["result"] for x in ms) != ["no", "yes"]: return "no clear winner"
+    end = iso(m["close_time"])
+    if d is None:
+        start = int(start or iso(m["occurrence_datetime"]) - 3 * 3600); rows, n = trades(m["ticker"], start, end)
+        d = {"event": ev, "ticker": m["ticker"], "yes_team": m["yes_sub_title"], "no_team": o["yes_sub_title"], "yes_won": m["result"] == "yes", "start": start, "close": m["close_time"], "trades": n, **extra, "rows": rows}
+    if both:
+        t2 = next(x["ticker"] for x in ms if x["ticker"] != d["ticker"]); rows, n = trades(t2, d["start"], end); d.update(ticker2=t2, trades2=n, rows2=rows)
+    tmp = f"{f}.{os.getpid()}.tmp"
+    with gzip.open(tmp, "wt") as g: json.dump(d, g)
+    os.replace(tmp, f); return "ok"
+def run(jobs):
+    """jobs: {event: function that saves it}. Five at a time; prints progress and problems."""
+    done = []
+    def one(k):
+        try: r = jobs[k]()
+        except Exception as e: r = "error " + str(e)[:150]
+        done.append(r)
+        if r not in ("ok", "cached"): print(k, r, flush=True)
+        if len(done) % 20 == 0: print(len(done), "of", len(jobs), flush=True)
+    with ThreadPoolExecutor(5) as ex: list(ex.map(one, jobs))
+    return {r: done.count(r) for r in set(done)}
 if __name__ == "__main__":
-    for series in sys.argv[1:] or ["KXNBAGAME"]:
+    both = "--both" in sys.argv
+    for series in [a for a in sys.argv[1:] if not a.startswith("-")] or ["KXNBAGAME"]:
         ev = {}
         for m in pages("/markets", "markets", {"series_ticker": series, "status": "settled", "limit": 1000, "min_close_ts": int(time.time() - DAYS * 86400)}): ev.setdefault(m["event_ticker"], []).append(m)
         lo, top = SAMPLE[series]
         ev = {k: v for k, v in ev.items() if len(v) == 2 and sum(float(m["volume_fp"]) for m in v) >= lo}
-        keys = sorted(ev); random.Random(7).shuffle(keys); keys = keys[:top]; print(series, len(keys), "of", len(ev), "games", flush=True); done = []
-        def job(k):
-            try: r = game(k, ev[k])
-            except Exception as e: r = "error " + str(e)[:150]
-            done.append(r)
-            if r not in ("ok", "cached"): print(k, r, flush=True)
-            if len(done) % 20 == 0: print(len(done), flush=True)
-        with ThreadPoolExecutor(5) as ex: list(ex.map(job, keys))
-        print("done", series, {r: done.count(r) for r in set(done)}, flush=True)
+        keys = sorted(ev); random.Random(7).shuffle(keys); keys = keys[:top]; print(series, len(keys), "of", len(ev), "games", flush=True)
+        print("done", series, run({k: lambda k=k: game(k, ev[k], both) for k in keys}), flush=True)

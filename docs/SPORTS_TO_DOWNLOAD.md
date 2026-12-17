@@ -20,5 +20,5 @@ Skip for now: women's college basketball, CS2, Valorant and boxing (most games a
 
 Notes
 - Kalshi's history for these sports starts around April-May 2025, so 2024-25 seasons are not available in full.
-- Older games (seen on games from Dec 2025 and Apr 2026) have no scheduled start time in Kalshi's data; it must be added from another source.
+- Older games (seen on games from Dec 2025 and Apr 2026) have no scheduled start time in Kalshi's data; `hedge/season_fetch.py` adds the real tip-off from ESPN's play-by-play (NBA so far).
 - Keep one full season per sport unused while choosing rules, then test the final rule on it once.

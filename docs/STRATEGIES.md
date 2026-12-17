@@ -4,7 +4,7 @@ Everything here is paper testing. No real money was bet.
 
 There are two kinds of data, kept apart:
 
-- **Past games (downloaded).** Price history from the Kalshi and Polymarket APIs, in **1-minute price bars**. The limit-order tests also used individual trades, which have timestamps to the second. This data is **not** per second, and it has no full order book (how many contracts were for sale at each price). As far as we know, neither site offers per-second order book history.
+- **Past games (downloaded).** Price history from the Kalshi and Polymarket APIs, in **1-minute price bars**. The limit-order tests also used individual trades, which have timestamps to the second. The table in section A is **not** per second (by-the-second trades are being downloaded now, see `hedge/second_fetch.py`), and past data has no full order book (how many contracts were for sale at each price). As far as we know, neither site offers per-second order book history.
 - **Live games (recorded with the API).** Order books streamed over WebSocket, updated to the millisecond. So far this is **one night: Dec 16, 13 NBA games.**
 
 ## A. Past games (downloaded, 1-minute bars)
@@ -35,6 +35,28 @@ There are two kinds of data, kept apart:
 | Buy both sides across sites for under $1 | — | 55 chances, typically lasting 68 ms, only 2 lasted 1 second or more | — | No (by hand) | They vanish far faster than a person, or a scan, can act. |
 
 **Main takeaway:** past games say the hedge loses money. One live night showed small gains, which is most likely luck. "Big favorite at tip-off" is the only idea that is positive in both groups, and it is unproven in both.
+
+## Can past data be trusted? Same 13 games, three views (Dec 16)
+
+Each strategy was run on the same games with the recorded live order books, with past trades by the second, and with Kalshi's 1-minute candles. All start at the real tip-off. Script: `hedge/live_vs_past.py`. "Same" = same win/loss as live in games where both placed a bet.
+
+| Strategy | Live | By the second | 1-minute candles |
+|---|---|---|---|
+| Two-sided hedge 47¢ | 13 bets, +0.3% | 13 bets, +6.3%, same in 12 of 13 | 12 bets, −0.1%, same in 11 of 12 |
+| Two-sided hedge 48¢ | 13 bets, +4.3% | 13 bets, +4.8%, same in 13 of 13 | 13 bets, +4.7%, same in 13 of 13 |
+| Big favorite 85¢+ at tip-off | 2 bets, +12.7% | 2 bets, +12.1%, same in 2 of 2 | 2 bets, +11.5%, same in 2 of 2 |
+| Favorite first reaches 80¢ | 13 bets, +21.6% | 13 bets, +21.4%, same in 13 of 13 | 13 bets, +19.1%, same in 13 of 13 |
+| Favorite first reaches 90¢ | 13 bets, +10.4% | 13 bets, +9.9%, same in 13 of 13 | 12 bets, +9.2%, same in 12 of 12 |
+| Favorite first reaches 95¢ | 13 bets, +4.2% | 13 bets, +4.5%, same in 13 of 13 | 10 bets, +4.5%, same in 10 of 10 |
+| Lock in 1¢ (Kalshi only) | 13 bets, −2.0% | 13 bets, −1.1%, same in 13 of 13 | 12 bets, +1.0%, same in 12 of 12 |
+
+Why they differ:
+- **Candles are late.** They see a price up to a minute after it happened and buy in the next minute, so they pay more for a rising favorite and miss short moves (6 bets missed).
+- **One fill can decide a hedge.** In UTA-CHI the 47¢ hedge lost $47 live because the second order never filled, but by-the-second data counted it as filled (+$5). That one game is most of the gap between +0.3% and +6.3%. Past data cannot see the queue of orders ahead of ours.
+- **Both teams' markets are needed.** With only one market saved, by-the-second data missed 1 to 2 of the 13 bets per strategy. `--both` fixes this.
+- **Games start 10 to 17 minutes after the scheduled time.** Past tests that start at the scheduled time are really betting before tip-off. Real tip-offs now come from ESPN, and matched our live recording within 20 seconds.
+
+How far this goes: favorites won all 13 games that night, so matching win/loss there was easy and the +21.6% is luck. Over 210 past NBA games, buying when a team first reaches 80¢ returned −2.2% (range −8.8% to +4.2%). One night can show whether the data agrees, not whether a strategy makes money.
 
 ## C. Practice bets (Polymarket live prices, logged Dec 15)
 

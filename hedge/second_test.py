@@ -1,21 +1,30 @@
-"""Strategies replayed second by second on past NBA games (data/by_second, from second_fetch.py). Fake money, one Kalshi market per game.
+"""Strategies replayed second by second on past games, one report per sport. Fake money, Kalshi only.
+Usage: python second_test.py [SERIES ...] [--dir=by_second]    (default: every sport in data/by_second, from second_fetch.py)
+Games start at the real tip-off when it is known (data/tips.json, from season_fetch.py --tips), else at the scheduled time.
+Trades from both teams' markets are used when both were downloaded (second_fetch.py --both); with one market some bets go missing.
 Signal = a price somebody just paid. We then buy at the WORST price any buyer of that team paid in the first second with a trade,
 at least DELAY s later (no trade within 60 s = no bet). Market orders, Kalshi fee 0.07*p*(1-p). Nothing here peeks at the future:
-rules were fixed before the run; PICK = first 60% of game days, TEST = the rest. Writes second_results.txt."""
-import glob, gzip, json, os, statistics as st
+rules were fixed before the run; PICK = first 60% of game days, TEST = the rest. Writes second_results.txt (--dir: second_results_<dir>.txt)."""
+import glob, gzip, json, os, statistics as st, sys
 from datetime import datetime, timedelta, timezone
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); DELAY = 2
 fee = lambda p: 0.07 * p * (1 - p)
 OUT = []
 def P(s=""): OUT.append(s); print(s, flush=True)
-def load():
-    G = []
-    for f in sorted(glob.glob(HERE + "/data/by_second/*.gz")):
+SPORT = {"KXNBAGAME": "NBA", "KXWNBAGAME": "WNBA", "KXNFLGAME": "NFL", "KXNHLGAME": "NHL", "KXMLBGAME": "MLB", "KXNCAAFGAME": "college football", "KXNCAAMBGAME": "men's college basketball",
+         "KXATPMATCH": "ATP tennis", "KXWTAMATCH": "WTA tennis", "KXATPCHALLENGERMATCH": "ATP Challenger tennis", "KXWTACHALLENGERMATCH": "WTA Challenger tennis"}
+def load(series=None, folder="by_second"):
+    G = []; tips = {}; f = os.path.join(HERE, "data", "tips.json")
+    if os.path.exists(f):
+        with open(f) as fh: tips = json.load(fh)
+    for f in sorted(glob.glob(os.path.join(HERE, "data", folder, (series or "") + "*.gz"))):
         g = json.load(gzip.open(f, "rt")); b = [[], []]; s = [[], []]      # buys[side] = (second, last paid, worst paid); sells[side] = (second, last, worst received)
-        for t, al, ah, a, bl, bh, b_, v in g["rows"]:
-            if a is not None: b[0].append((t, a, ah)); s[1].append((t, 1 - a, 1 - ah))          # someone bought Yes = a seller of No got 1 - price
-            if b_ is not None: b[1].append((t, 1 - b_, 1 - bl)); s[0].append((t, b_, bl))
+        g["series"] = g["event"].split("-")[0]; g["real_tip"] = "tip" in g or g["event"] in tips; g["start"] = g.get("tip") or tips.get(g["event"], [g["start"]])[0]
+        g["rows"] = [x for x in g["rows"] if x[0] >= g["start"]]
+        for (t, al, ah, a, bl, bh, b_, v), y in sorted([(x, 0) for x in g["rows"]] + [(x, 1) for x in g.get("rows2", []) if x[0] >= g["start"]], key=lambda q: q[0][0]):      # y: which side is this market's Yes
+            if a is not None: b[y].append((t, a, ah)); s[1 - y].append((t, 1 - a, 1 - ah))          # someone bought Yes = a seller of No got 1 - price
+            if b_ is not None: b[1 - y].append((t, 1 - b_, 1 - bl)); s[y].append((t, b_, bl))
         if len(g["rows"]) < 300: continue
         g.update(buy=b, sell=s, win=0 if g["yes_won"] else 1, day=(datetime.fromtimestamp(g["start"], timezone.utc) - timedelta(hours=8)).date(),
                  tape=sorted([(t, 0, p) for t, p, _ in b[0]] + [(t, 1, p) for t, p, _ in b[1]]))
@@ -78,9 +87,10 @@ def line(name, G, f):
     lo, hi = np.percentile(p[i].sum(1) / c[i].sum(1), [2.5, 97.5]); r = lambda d: 100 * sum(x["pnl"] for x in d) / sum(x["cap"] for x in d) if d else float("nan")
     return (f"{name:54s}{len(tr):5d}{100*st.mean(x['px'] for x in tr):8.1f}{100*st.mean(x['won'] for x in tr):7.1f}{100*st.mean(x['out'] for x in tr):7.0f}{100*p.mean():+9.2f}{r(tr):+8.2f}  [{100*lo:+6.1f},{100*hi:+6.1f}]"
             f"{r([x for x in tr if x['day'] < CUT]):+9.2f}{r([x for x in tr if x['day'] >= CUT]):+8.2f}{st.median(x['min'] for x in tr):7.0f}"), tr
-if __name__ == "__main__":
-    G = load(); days = sorted({g["day"] for g in G}); CUT = days[round(.6 * len(days))]
-    P(f"{len(G)} NBA games {days[0]} to {days[-1]}, {sum(g['trades'] for g in G):,} trades, {sum(len(g['rows']) for g in G):,} seconds with a trade. PICK before {CUT}, TEST from then on.")
+def report(G, name):
+    global CUT
+    days = sorted({g["day"] for g in G}); CUT = days[round(.6 * len(days))] if len(days) > 1 else days[0]
+    P(f"{len(G)} {name} games {days[0]} to {days[-1]}, {sum(g['trades'] + g.get('trades2', 0) for g in G):,} trades, {sum(len(g['rows']) for g in G):,} seconds with a trade. PICK before {CUT}, TEST from then on. Real start time known for {sum(g['real_tip'] for g in G)}, both markets saved for {sum('rows2' in g for g in G)}.")
     P(f"{'':54s}{'bets':>5s}{'paid c':>8s}{'won %':>7s}{'exit%':>7s}{'c/bet':>9s}{'ret %':>8s}  {'95% range':15s}{'PICK':>9s}{'TEST':>8s}{'minute':>7s}")
     for a in (0, 60, 120):
         for T in (.70, .75, .80, .85, .90, .95): P(line(f"favorite first >= {T*100:.0f}c, from minute {a}, hold", G, lambda g: favorite(g, T, a))[0])
@@ -90,4 +100,11 @@ if __name__ == "__main__":
     for d in (.10, .15, .20): P(line(f"buy a team right after a {d*100:.0f}c fall in 2 min", G, lambda g: crash(g, d))[0])
     for r, n in (("cap", "second bet <= 47.6c"), ("lock", "second bet when >= 1c locked")):
         for fl in (0, .40): P(line(f"both teams, {n}" + (", first 40c+" if fl else ""), G, lambda g: both(g, r, fl))[0])
-    open(HERE + "/second_results.txt", "w").write("\n".join(OUT) + "\n")
+if __name__ == "__main__":
+    folder = next((a[6:] for a in sys.argv[1:] if a.startswith("--dir=")), "by_second"); want = [a for a in sys.argv[1:] if not a.startswith("--")]
+    here = sorted({os.path.basename(f).split("-")[0] for f in glob.glob(os.path.join(HERE, "data", folder, "*.gz"))})
+    for series in want or here:
+        G = load(series + "-", folder)
+        if len(G) < 5: P(f"{SPORT.get(series, series)}: only {len(G)} usable games, skipped"); continue
+        report(G, SPORT.get(series, series)); P()
+    with open(os.path.join(HERE, "second_results.txt" if folder == "by_second" else f"second_results_{folder}.txt"), "w") as fh: fh.write("\n".join(OUT) + "\n")
