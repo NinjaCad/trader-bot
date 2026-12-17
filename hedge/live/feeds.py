@@ -177,7 +177,7 @@ async def kalshi(S, keys, stop):
                     side = d.get("side")
                     if p is None or dq is None or side not in ("yes", "no"): continue
                     book = S.kb.setdefault(tk, {"yes": {}, "no": {}})[side]; p = round(p, 4)
-                    book[p] = book.get(p, 0) + dq
+                    book[p] = round(book.get(p, 0) + dq, 2)    # sizes have 2 decimals; without rounding, float dust leaves ghost levels
                     if book[p] <= 1e-9: book.pop(p)
                 game = S.tick[tk][0]; S.t_k[game] = time.time(); S.evaluate(game)
             await ws.close()
