@@ -36,8 +36,11 @@ There are two kinds of data, kept apart:
 
 **Main takeaway:** past games say the hedge loses money. One live night showed small gains, which is most likely luck. "Big favorite at tip-off" is the only idea that is positive in both groups, and it is unproven in both.
 
+## C. Practice bets (Polymarket live prices, logged Dec 15)
+
+461 fake $10 bets on favorites at live Polymarket prices, one scan. As of Dec 17: 119 finished, 114 won and 5 lost, **−$5.02 on $1,190 (−0.4%)**. 342 are still open. Why: at 90–99¢ each loss wipes out 10 or more wins, so a 96% win rate can still lose money.
+
 ## Still to do
 
 - Record more live nights before trusting any live result.
 - Test buying a team during a game once it reaches 90¢ or more. Not tested yet.
-- Score the 461 practice bets logged on Dec 15 on the Mac.
