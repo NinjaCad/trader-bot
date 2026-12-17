@@ -61,7 +61,6 @@ Logs, downloaded data and result files are not in this repo; the scripts create 
 - `nba_history_fetch.py`, then `nba_history_test.py` - download past NBA games and paper-test strategies on last season and this season
 - `hedge_round3.py` - liquidity plus blowout filter (needs `pip install -r requirements.txt`)
 - `check.py` - data checks
-- `hedge_original.py`, `hedge_fixed_data_original_sim.py` - older versions, kept for comparison
 
 **Top folder - longshot test (buy No on 1-10c outcomes, $10 fake per bet)**
 - `backtest.py fetch`, then `backtest.py run` - past resolved markets
