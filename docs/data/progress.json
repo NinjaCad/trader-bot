@@ -1,1 +1,39 @@
-{"updated": "2026-12-17", "past": {"nba_history_1min": {"games": 1871, "by_series": {"KXNBAGAME": 1871}, "mb": 46}, "by_second": {"games": 242, "by_series": {"KXNBAGAME": 242}, "mb": null}, "by_second_2025_26": {"games": null, "by_series": {}, "mb": null, "note": "downloading"}}, "live": [{"night": "2026-12-16", "games": 13}]}
+{
+ "updated": "2026-12-19T04:29:38+00:00",
+ "past": {
+  "by_second": {
+   "games": 257,
+   "by_series": {
+    "KXNBAGAME": 257
+   },
+   "mb": 21.8
+  },
+  "by_second_2025_26": {
+   "games": 1317,
+   "by_series": {
+    "KXNBAGAME": 1317
+   },
+   "mb": 77.5
+  },
+  "candles_1m": {
+   "games": 13,
+   "by_series": {
+    "KXNBAGAME": 13
+   },
+   "mb": 2.4
+  },
+  "nba_history_1min": {
+   "games": 1876,
+   "by_series": {
+    "KXNBAGAME": 1876
+   },
+   "mb": 42.4
+  }
+ },
+ "live": [
+  {
+   "night": "2026-12-16",
+   "games": 13
+  }
+ ]
+}

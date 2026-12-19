@@ -36,7 +36,8 @@ def recent_tips():
     for f in sorted(glob.glob(os.path.join(SF.OUT, "*.gz"))):
         ev = os.path.basename(f)[:-8]; s = ev.split("-")[0]; c = ev.split("-")[1][7:]
         if ev in T or s not in SEASON or len(c) != 6: continue
-        x = tip(s, ev, (c[:3], c[3:]))
+        try: x = tip(s, ev, (c[:3], c[3:]))
+        except RuntimeError as e: print("ESPN refused, keeping the tip-offs so far; other games use the scheduled start:", e, flush=True); break
         if x: T[ev] = x
         else: print(ev, "not on ESPN", flush=True)
     with open(TIPS + ".tmp", "w") as fh: json.dump(T, fh)

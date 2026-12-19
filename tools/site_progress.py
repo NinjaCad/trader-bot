@@ -11,7 +11,8 @@ for d in sorted(glob.glob(os.path.join(PAST, "*"))):
     for p in f: by[os.path.basename(p).split("-")[0]] = by.get(os.path.basename(p).split("-")[0], 0) + 1
     out["past"][os.path.basename(d)] = dict(games=len(f), by_series=by, mb=round(sum(os.path.getsize(p) for p in f) / 1e6, 1))
 for d in sorted(glob.glob(os.path.join(LIVE_LOGS, "20*"))):
-    if os.path.isdir(d) and os.path.exists(os.path.join(d, "games.json")):
-        out["live"].append(dict(night=os.path.basename(d), games=len(json.load(open(os.path.join(d, "games.json"))))))
+    night = os.path.basename(d)[:10]                      # 2026-12-16-corrected is the same night as 2026-12-16
+    if os.path.exists(os.path.join(d, "games.json")) and night not in [x["night"] for x in out["live"]]:
+        out["live"].append(dict(night=night, games=len(json.load(open(os.path.join(d, "games.json"))))))
 with open(os.path.join(REPO, "docs", "data", "progress.json"), "w") as fh: json.dump(out, fh, indent=1)
 print(json.dumps(out, indent=1))

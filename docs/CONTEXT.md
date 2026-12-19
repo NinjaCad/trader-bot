@@ -12,7 +12,7 @@ Paper testing only. No real orders. Keys, logs and data are never pushed. The re
 - The website (docs/index.html, GitHub Pages) shows progress. Footer: "© 2026 Caedmon Julian. All rights reserved." with a GitHub link.
 
 ## Where things are
-- PC (Julian3): `C:\Users\Caedmon\Desktop\Caedmon\trader-bot` and `...\trader-bot-data`. Pull with `git -c http.sslBackend=schannel pull`.
+- PC (Julian3): `C:\Users\Caedmon\Desktop\Caedmon\Github repositories\trader-bot` and `...\trader-bot-data`. Pull with `git -c http.sslBackend=schannel pull`.
 - Mac: `~/Caedmon/Github repositories/trader-bot` (clone only).
 - GitHub: NinjaCad/trader-bot. Website: https://ninjacad.github.io/trader-bot/ (Settings > Pages > main, /docs).
 
@@ -24,7 +24,9 @@ Paper testing only. No real orders. Keys, logs and data are never pushed. The re
 ## What we know (Dec 19, 2026)
 - Full results and reasons: `docs/STRATEGIES.md` and the website.
 - The two-sided 47.6c hedge loses on past data (−4.3% on 1,860 games; about −$3 to −$4 per game on 1,871 NBA games).
-- Favorites: unproven. Early by-the-second look on 210 NBA games: reach 80c −2.2%, 90c +0.3%, 95c +2.6%. A 2c edge needs about 1,800 bets.
+- 2025-26 NBA season by the second (1,314 games, real tip-offs): 47c hedge −3.9%, 48c hedge −4.2%, 1c lock −4.6%; all three lose.
+- Favorites: unproven. Same season: reach 80c −1.6%, 90c −1.5%, 95c −0.4%. Last 37 days (257 games): −4.5%, −1.2%, +1.9%. A 2c edge needs about 1,800 bets.
+- ESPN started refusing our downloader (403) on Dec 18, so 15 games from Dec 17-18 use the scheduled start, not the real tip-off.
 - Games really start 0 to 17 minutes after the scheduled time (median 10); use ESPN tip-offs (`fetch/season_fetch.py --tips`).
 - Kalshi history for game markets starts around April–May 2025. Trades older than about two months are at `/historical/trades`.
 - By-the-second data needs both teams' markets (`--both`). It cannot see the queue ahead of a limit order.
