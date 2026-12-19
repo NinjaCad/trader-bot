@@ -1,22 +1,14 @@
-# data, logs and generated results stay on the machine that made them
-data/
-hedge/data/
-hedge/live/logs/
+# Data, logs, results and keys live in ../trader-bot-data, never here. These are a safety net.
+/data/
+/logs/
 *.log
+*.gz
 positions.csv
-scan.log
 *.txt
 !requirements.txt
-orig/
-
-# never commit keys
 .env
 *.pem
 *.key
-
+keys.env
 __pycache__/
 .DS_Store
-
-# live-feed keys (see hedge/live/keys.env.example)
-keys.env
-*.pem

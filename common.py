@@ -1,7 +1,21 @@
-"""Shared helpers: HTTP with retries, fee model. Stdlib only."""
+"""Shared helpers: folder locations, HTTP with retries, fee model. Stdlib only."""
 import json, os, ssl, time, urllib.request, urllib.parse, urllib.error
 
-UA = "longshot-paper-research/0.1"
+UA = "trader-bot-research/0.2"
+
+# Code lives in this repo. Everything that is NOT code (downloads, live recordings, results, API keys) lives in a
+# separate sibling folder, trader-bot-data, so the repo folder stays identical to GitHub. Override with TRADER_DATA.
+REPO = os.path.dirname(os.path.abspath(__file__))
+DATA_ROOT = os.environ.get("TRADER_DATA") or os.path.join(os.path.dirname(REPO), "trader-bot-data")
+PAST = os.path.join(DATA_ROOT, "past_games")        # downloaded history: by_second*/, nba_history_1min/, candles_1m/, tips.json
+LIVE_LOGS = os.path.join(DATA_ROOT, "live_logs")    # one folder per night recorded by live/scanner.py + live/feeds.py
+RESULTS = os.path.join(DATA_ROOT, "results")        # backtest output (text and JSON)
+KEYS_DIR = os.path.join(DATA_ROOT, "keys")          # keys.env and the Kalshi .pem; never on GitHub
+LONGSHOT = os.path.join(DATA_ROOT, "longshot")      # Polymarket long-shot backtest cache and practice bets
+
+def folder(*parts):
+    """Path inside DATA_ROOT, created if missing."""
+    d = os.path.join(DATA_ROOT, *parts); os.makedirs(d, exist_ok=True); return d
 
 # python.org builds on macOS ship without CA certs; fall back to the system bundle.
 # Certificate verification stays ON.

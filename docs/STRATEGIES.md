@@ -4,7 +4,7 @@ Everything here is paper testing. No real money was bet.
 
 There are two kinds of data, kept apart:
 
-- **Past games (downloaded).** Price history from the Kalshi and Polymarket APIs, in **1-minute price bars**. The limit-order tests also used individual trades, which have timestamps to the second. The table in section A is **not** per second (by-the-second trades are being downloaded now, see `hedge/second_fetch.py`), and past data has no full order book (how many contracts were for sale at each price). As far as we know, neither site offers per-second order book history.
+- **Past games (downloaded).** Price history from the Kalshi and Polymarket APIs, in **1-minute price bars**. The limit-order tests also used individual trades, which have timestamps to the second. The table in section A is **not** per second (by-the-second trades are being downloaded now, see `fetch/second_fetch.py`), and past data has no full order book (how many contracts were for sale at each price). As far as we know, neither site offers per-second order book history.
 - **Live games (recorded with the API).** Order books streamed over WebSocket, updated to the millisecond. So far this is **one night: Dec 16, 13 NBA games.**
 
 ## A. Past games (downloaded, 1-minute bars)
@@ -38,7 +38,7 @@ There are two kinds of data, kept apart:
 
 ## Can past data be trusted? Same 13 games, three views (Dec 16)
 
-Each strategy was run on the same games with the recorded live order books, with past trades by the second, and with Kalshi's 1-minute candles. All start at the real tip-off. Script: `hedge/live_vs_past.py`. "Same" = same win/loss as live in games where both placed a bet.
+Each strategy was run on the same games with the recorded live order books, with past trades by the second, and with Kalshi's 1-minute candles. All start at the real tip-off. Script: `backtest/compare_sources.py`. "Same" = same win/loss as live in games where both placed a bet.
 
 | Strategy | Live | By the second | 1-minute candles |
 |---|---|---|---|

@@ -5,6 +5,7 @@ Writes summary.html and summary.csv into that night's folder. Uses report.py's o
 Finished nights are remembered in summary.json; --refresh recalculates them."""
 import contextlib, csv, glob, html, io, json, os, runpy, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE)); from common import LIVE_LOGS, RESULTS, folder
 N = 100; MAKER = .0175
 VERSION = 4                                                       # raise when the strategies change, so saved nights are recalculated
 KT, PT = .07, .11                                                 # taker fee rates: Kalshi, Polymarket US app
@@ -115,7 +116,7 @@ def table(h, b):
 
 def main():
     args = [a for a in sys.argv[1:] if a != "--refresh"]; refresh = "--refresh" in sys.argv
-    dirs = [d for d in sorted(glob.glob(os.path.join(HERE, "logs", "20*"))) if os.path.exists(os.path.join(d, "games.json")) and not os.path.isdir(d + "-corrected")]
+    dirs = [d for d in sorted(glob.glob(os.path.join(LIVE_LOGS, "20*"))) if os.path.exists(os.path.join(d, "games.json")) and not os.path.isdir(d + "-corrected")]
     if not dirs: sys.exit("no recorded nights yet")
     want = [d for d in dirs if args and os.path.basename(d) in (args[0], args[0] + "-corrected")] if args else dirs[-1:]
     if not want: sys.exit(f"no logs for {args[0]}")

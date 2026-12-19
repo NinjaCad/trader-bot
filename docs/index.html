@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trader-bot · prediction market research</title>
+<style>
+:root{--bg:#0a0d0b;--panel:#101512;--line:#1f2a23;--text:#d6e2da;--dim:#7d8f84;--acc:#41e08a;--warn:#e8c25a;--bad:#ef6b6b;--blue:#6cb6ff;
+--mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--sans)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,13,11,.94);backdrop-filter:blur(6px);z-index:5}
+.bar{display:flex;align-items:center;gap:22px;height:56px}
+.logo{font:600 16px var(--mono);color:var(--text)}.logo b{color:var(--acc)}
+nav{display:flex;gap:4px;flex-wrap:wrap}nav button{background:none;border:0;color:var(--dim);font:13px var(--mono);padding:8px 10px;border-radius:6px;cursor:pointer}
+nav button.on,nav button:hover{color:var(--text);background:var(--panel)}
+.boot{font:13px var(--mono);color:var(--dim);padding:28px 0 6px}.boot .ok{color:var(--acc)}
+h1{font:600 30px/1.2 var(--mono);margin:8px 0 6px}h1 span{color:var(--acc)}
+.sub{color:var(--dim);max-width:760px;margin:0 0 22px}
+.crumb{font:12px var(--mono);color:var(--dim)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}.tag{font:12px var(--mono);color:var(--blue)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card .k{font:12px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.card .v{font:600 26px var(--mono);margin-top:4px}.card .n{color:var(--dim);font-size:13px;margin-top:2px}
+.score{display:flex;align-items:center;gap:14px}.ring{width:64px;height:64px}
+h2{font:600 18px var(--mono);margin:30px 0 12px}h2:before{content:"## ";color:var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.chip{font:12px var(--mono);border:1px solid var(--line);background:none;color:var(--dim);border-radius:99px;padding:5px 12px;cursor:pointer}
+.chip.on{color:var(--bg);background:var(--acc);border-color:var(--acc)}
+table{width:100%;min-width:780px;border-collapse:collapse;font-size:14px}th{font:12px var(--mono);color:var(--dim);text-align:left;font-weight:500;padding:10px 10px;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{white-space:nowrap}td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}tr:hover td{background:#0e1310}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.num{font-family:var(--mono);white-space:nowrap}.res{font:13px var(--mono)}td:first-child{min-width:170px}.dim{color:var(--dim);font-size:13px}
+.pill{font:11px var(--mono);padding:3px 8px;border-radius:99px;white-space:nowrap;border:1px solid}
+.v-loses,.v-dropped{color:var(--bad);border-color:#5a2a2a}.v-unproven,.v-too{color:var(--warn);border-color:#5a4c22}.v-works{color:var(--acc);border-color:#1f5a3a}.v-no{color:var(--dim);border-color:var(--line)}
+.mk{font:11px var(--mono);color:var(--blue)}
+.code{font:13px var(--mono);background:#060807;border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--text);overflow-x:auto;white-space:pre}
+.code .p{color:var(--acc)}
+section{display:none}section.on{display:block}
+.prog{height:8px;background:#060807;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--acc)}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:22px 0 34px;color:var(--dim);font:13px var(--mono);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media(max-width:640px){h1{font-size:23px}.bar{gap:12px}td,th{padding:9px 7px}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo">trader<b>-bot</b>_</div>
+  <nav id="nav">
+    <button data-s="overview" class="on">overview</button><button data-s="past">past games</button><button data-s="live">live games</button>
+    <button data-s="runs">backtest runs</button><button data-s="data">data</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div class="boot" id="boot"></div>
+  <div class="crumb">research / prediction-markets / kalshi + polymarket</div>
+  <h1>Prediction market <span>strategy lab</span></h1>
+  <p class="sub">Paper testing of betting strategies on Kalshi and Polymarket game markets. Every result here is simulated with fake money, after fees. Nothing on this page is financial advice.</p>
+  <div class="tags"><span class="tag">#kalshi</span><span class="tag">#polymarket</span><span class="tag">#backtesting</span><span class="tag">#nba</span><span class="tag">#paper-trading</span></div>
+
+  <section id="overview" class="on">
+    <div class="grid" id="kpis"></div>
+    <h2>Where things stand</h2>
+    <div class="tbl"><table><thead><tr><th>Strategy</th><th>Market</th><th>Past games</th><th>Live games</th><th>Status</th></tr></thead><tbody id="sumrows"></tbody></table></div>
+    <h2>Can past data be trusted?</h2>
+    <div class="tbl"><table><tbody id="checks"></tbody></table></div>
+  </section>
+
+  <section id="past">
+    <h2>Past games (downloaded)</h2>
+    <p class="dim">Price history downloaded from the sites' public APIs. Older tests used 1-minute price bars; newer ones use every trade, grouped by the second.</p>
+    <div class="chips" data-f="past"></div>
+    <div class="tbl"><table><thead><tr><th>Strategy</th><th>Data</th><th>Result</th><th>Status</th><th>Why</th></tr></thead><tbody id="pastrows"></tbody></table></div>
+  </section>
+
+  <section id="live">
+    <h2>Live games (recorded with the API)</h2>
+    <p class="dim">Order books streamed live over WebSocket from both sites, down to the millisecond.</p>
+    <div class="chips" data-f="live"></div>
+    <div class="tbl"><table><thead><tr><th>Strategy</th><th>Data</th><th>Result</th><th>Status</th><th>Why</th></tr></thead><tbody id="liverows"></tbody></table></div>
+  </section>
+
+  <section id="runs">
+    <h2>Universal backtest runs</h2>
+    <p class="dim">Filled in automatically by <span class="num">backtest/run.py</span>. PICK = earlier days, TEST = later days; a real edge should hold up on both. Bets of 100 contracts.</p>
+    <div id="runlist"></div>
+    <h2>Run it yourself</h2>
+    <div class="code"><span class="p">$</span> python backtest/run.py --list
+<span class="p">$</span> python backtest/run.py --source second --folder by_second --series KXNBAGAME
+<span class="p">$</span> python backtest/run.py --source live --folder 2026-12-16-corrected</div>
+  </section>
+
+  <section id="data">
+    <h2>Data collected</h2>
+    <div class="grid" id="datacards"></div>
+    <h2>Next downloads</h2>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Sport and season</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="num">1</td><td>NBA 2025-26 and 2026-27</td><td>About 1,800 games: enough to detect a small favorite edge</td></tr>
+      <tr><td class="num">2</td><td>NFL 2025</td><td>Most money traded per game</td></tr>
+      <tr><td class="num">3</td><td>NHL 2025-26</td><td>Late goals can sink a favorite</td></tr>
+      <tr><td class="num">4</td><td>Men's college basketball 2025-26</td><td>Many lopsided games</td></tr>
+      <tr><td class="num">5</td><td>MLB 2026, WNBA 2026, tennis 2026</td><td>Check the same rule on very different sports</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <footer>
+    <span>© 2026 Caedmon Julian. All rights reserved.</span>
+    <a href="https://github.com/NinjaCad/trader-bot">github.com/NinjaCad/trader-bot</a>
+  </footer>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pill=v=>{const c=v.startsWith("works")?"works":v.startsWith("too")?"too":v.startsWith("no ")?"no":v;return `<span class="pill v-${c}">${esc(v)}</span>`};
+const boot=["> mounting /strategies ...","> loading past games ...","> loading live recordings ...","> ready."];let bi=0;
+(function t(){if(bi<boot.length){$("#boot").innerHTML+=(bi?"<br>":"")+(bi==boot.length-1?`<span class="ok">${boot[bi]}</span>`:boot[bi]);bi++;setTimeout(t,160)}})();
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button,section").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#"+b.dataset.s).classList.add("on")});
+const J=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+Promise.all([J("data/strategies.json"),J("data/results.json"),J("data/progress.json")]).then(([S,R,P])=>{
+  const L=S.strategies||[];
+  const n=c=>L.filter(x=>x.cat==c).length, bad=L.filter(x=>x.verdict=="loses"||x.verdict=="dropped").length, un=L.filter(x=>x.verdict=="unproven").length;
+  const past=P.past||{}, games=Object.values(past).reduce((a,x)=>a+(x.games||0),0), nights=(P.live||[]).length;
+  const pct=Math.round(100*bad/Math.max(1,L.length));
+  $("#kpis").innerHTML=`
+    <div class="card score"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#1f2a23" stroke-width="3"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ef6b6b" stroke-width="3" stroke-dasharray="${pct*0.974} 100" transform="rotate(-90 18 18)"/></svg><div><div class="k">ruled out</div><div class="v">${bad}/${L.length}</div><div class="n">strategies lose or were dropped</div></div></div>
+    <div class="card"><div class="k">still open</div><div class="v" style="color:var(--warn)">${un}</div><div class="n">unproven, need more games</div></div>
+    <div class="card"><div class="k">past games</div><div class="v">${games.toLocaleString()}</div><div class="n">downloaded game files</div></div>
+    <div class="card"><div class="k">live nights</div><div class="v">${nights}</div><div class="n">recorded with the live feeds</div></div>`;
+  const names={};L.forEach(x=>{const k=x.group||x.name,c=x.cat=="past"?"past":"live",o=(names[k]=names[k]||{name:k,market:x.market,past:[],live:[],v:x.verdict});o[c].push(x.result);if(o.market!=x.market)o.market="Both";const rank={loses:3,dropped:2,unproven:1};if((rank[x.verdict]||0)>(rank[o.v]||0))o.v=x.verdict});
+  $("#sumrows").innerHTML=Object.values(names).map(x=>`<tr><td>${esc(x.name)}</td><td class="mk">${esc(x.market)}</td><td class="res">${x.past.map(esc).join("<br>")||"–"}</td><td class="res">${x.live.map(esc).join("<br>")||"–"}</td><td>${pill(x.v)}</td></tr>`).join("");
+  $("#checks").innerHTML=(S.checks||[]).map(c=>`<tr><td>${esc(c.name)}</td><td class="num">${esc(c.result)}</td></tr>`).join("");
+  ["past","live"].forEach(cat=>{
+    const box=document.querySelector(`.chips[data-f=${cat}]`);let f="All";
+    const draw=()=>{box.innerHTML=["All","Kalshi","Polymarket","Both"].map(m=>`<button class="chip ${m==f?"on":""}">${m}</button>`).join("");
+      box.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{f=b.textContent;draw()});
+      $("#"+cat+"rows").innerHTML=L.filter(x=>x.cat==cat&&(f=="All"||x.market==f)).map(x=>`<tr><td>${esc(x.name)}<div class="mk">${esc(x.market)}</div></td><td class="dim">${esc(x.data)}</td><td class="res">${esc(x.result)}</td><td>${pill(x.verdict)}</td><td class="dim">${esc(x.why)}</td></tr>`).join("")||`<tr><td colspan=5 class="dim">none</td></tr>`};
+    draw()});
+  const runs=Object.entries((R.runs)||{});
+  $("#runlist").innerHTML=runs.length?runs.map(([k,r])=>Object.entries(r.sports).map(([s,x])=>`<div class="card" style="margin-bottom:14px"><div class="k">${esc(x.sport)} · ${esc(r.source)} · ${esc(r.folder||"default")} · ${x.games} games · ${esc(r.made)}</div>
+    <div class="tbl" style="margin-top:10px;border:0"><table><thead><tr><th>Strategy</th><th>Bets</th><th>Return</th><th>95% range</th><th>PICK</th><th>TEST</th><th>Status</th></tr></thead><tbody>${Object.values(x.strategies).map(v=>`<tr><td>${esc(v.name)}</td><td class="num">${v.bets||0}</td><td class="num">${v.bets?v.ret.toFixed(2)+"%":"–"}</td><td class="num">${v.bets?`${v.lo}% to ${v.hi}%`:"–"}</td><td class="num">${v.bets?v.pick+"%":"–"}</td><td class="num">${v.bets?v.test+"%":"–"}</td><td>${pill(v.verdict)}</td></tr>`).join("")}</tbody></table></div></div>`).join("")).join(""):`<div class="card dim">No runs published yet. The PC adds them when the NBA download finishes.</div>`;
+  $("#datacards").innerHTML=Object.entries(past).map(([k,x])=>`<div class="card"><div class="k">${esc(k.replace(/_/g," "))}</div><div class="v">${x.games==null?"…":x.games.toLocaleString()}</div><div class="n">${x.note?esc(x.note):(x.mb?x.mb+" MB":"")} ${esc(Object.keys(x.by_series||{}).map(s=>s.replace(/^KX|GAME$/g,"")).join(", "))}</div></div>`).join("")+
+    (P.live||[]).map(x=>`<div class="card"><div class="k">live night ${esc(x.night)}</div><div class="v">${x.games}</div><div class="n">games recorded</div></div>`).join("")+
+    `<div class="card"><div class="k">updated</div><div class="v" style="font-size:16px">${esc(P.updated||"")}</div><div class="n">python tools/site_progress.py</div></div>`;
+});
+</script>
+</body>
+</html>

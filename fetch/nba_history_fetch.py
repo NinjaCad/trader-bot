@@ -1,8 +1,10 @@
-"""Download minute-by-minute Kalshi prices for every settled NBA game (public data, no login) into hedge/data/nba_history.
+"""Download minute-by-minute Kalshi prices for every settled NBA game (public data, no login) into trader-bot-data/past_games/nba_history_1min.
 Usage: python nba_history_fetch.py   Takes several minutes; run again to add new games."""
 import sys,json,os,time,threading,urllib.request,urllib.parse,urllib.error,datetime as dt
 from concurrent.futures import ThreadPoolExecutor
-HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(HERE,'..'));OUT=os.path.join(HERE,'data','nba_history');os.makedirs(OUT,exist_ok=True)
+HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(HERE,'..'))
+from common import folder
+OUT=folder('past_games','nba_history_1min')
 from common import CTX,UA
 K='https://api.elections.kalshi.com/trade-api/v2';lk=threading.Lock();nxt=[0.]
 T=set('ATL BOS BKN CHA CHI CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHX POR SAC SAS TOR UTA WAS'.split())

@@ -10,7 +10,8 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 from common import get_json
 K = "https://api.elections.kalshi.com/trade-api/v2"
-OUT = os.path.join(HERE, "data", "by_second"); os.makedirs(OUT, exist_ok=True)
+from common import folder
+OUT = folder("past_games", "by_second")
 DAYS = 37
 SAMPLE = {"KXNBAGAME": (0, 999), "KXNFLGAME": (0, 999), "KXNHLGAME": (1e5, 250), "KXNCAAFGAME": (1e5, 250), "KXNCAAMBGAME": (1e5, 250),
           "KXATPMATCH": (1e5, 999), "KXATPCHALLENGERMATCH": (1e5, 200), "KXWTACHALLENGERMATCH": (1e5, 100)}     # series: (min total contracts, max games)

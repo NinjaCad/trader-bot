@@ -2,11 +2,11 @@
 Kalshi's older games have no start time, and games really start 10-20 minutes after the scheduled time anyway, so the real tip-off comes from
 ESPN's public play-by-play (clock time of the first play). Both teams' markets are saved (rows and rows2, see second_fetch.py).
 Usage: python season_fetch.py [KXNBAGAME]     the 2025-26 season into data/by_second_2025_26 (several hours)
-       python season_fetch.py --tips          only real tip-offs for the recent games in data/by_second, into data/tips.json (used by second_test.py)"""
+       python season_fetch.py --tips          only real tip-offs for the recent games in past_games/by_second, into past_games/tips.json (used by backtest/engine.py)"""
 import datetime as dt, glob, json, os, sys, threading
 import second_fetch as SF
 from common import get_json
-HERE = os.path.dirname(os.path.abspath(__file__)); TIPS = os.path.join(HERE, "data", "tips.json")
+HERE = os.path.dirname(os.path.abspath(__file__)); TIPS = os.path.join(SF.folder("past_games"), "tips.json")
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/"
 # series: ESPN path, first and last day of the season, folder, ESPN team code -> Kalshi team code where they differ
 SEASON = {"KXNBAGAME": ("basketball/nba/", "2025-10-21", "2026-06-30", "by_second_2025_26", {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "UTAH": "UTA", "WSH": "WAS"})}
@@ -45,7 +45,7 @@ def recent_tips():
 if __name__ == "__main__":
     if "--tips" in sys.argv: recent_tips(); sys.exit()
     for series in sys.argv[1:] or ["KXNBAGAME"]:
-        _, a, b, folder, _ = SEASON[series]; out = os.path.join(HERE, "data", folder); os.makedirs(out, exist_ok=True); ev = {}
+        _, a, b, folder, _ = SEASON[series]; out = SF.folder("past_games", folder); ev = {}
         for path in ("/historical/markets", "/markets"):
             for m in SF.pages(path, "markets", {"series_ticker": series, "limit": 1000, "status": "settled" if path == "/markets" else None}):
                 if a <= str(day(m["event_ticker"])) <= b: ev.setdefault(m["event_ticker"], {})[m["ticker"]] = m

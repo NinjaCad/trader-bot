@@ -16,9 +16,10 @@ from concurrent.futures import ThreadPoolExecutor
 try: import fcntl
 except ImportError: fcntl = None; import msvcrt      # Windows
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.dirname(HERE))
 from common import CTX, UA
-LOGS = os.path.join(HERE, "logs"); PIDFILE = os.path.join(LOGS, "scanner.pid"); STOPFILE = os.path.join(LOGS, "stop.request")
+from common import LIVE_LOGS
+LOGS = LIVE_LOGS; os.makedirs(LOGS, exist_ok=True); PIDFILE = os.path.join(LOGS, "scanner.pid"); STOPFILE = os.path.join(LOGS, "stop.request")
 
 K = "https://api.elections.kalshi.com/trade-api/v2"
 P = "https://gateway.polymarket.us/v1"
@@ -144,7 +145,7 @@ def main():
         global STOP; STOP = True
     signal.signal(signal.SIGTERM, bye); signal.signal(signal.SIGINT, bye)
     day = dt.date.fromisoformat(a.date) if a.date else (dt.datetime.now(dt.UTC) - dt.timedelta(hours=10)).date()    # US Eastern date, rolling over at 5-6 AM
-    D = a.out or os.path.join(HERE, "logs", day.isoformat()); os.makedirs(D, exist_ok=True); fp = lambda n: os.path.join(D, n)
+    D = a.out or os.path.join(LOGS, day.isoformat()); os.makedirs(D, exist_ok=True); fp = lambda n: os.path.join(D, n)
     if os.path.exists(fp("games.json")): games = json.load(open(fp("games.json"))); log("resuming", D)
     else:
         games = discover(day)

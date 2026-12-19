@@ -1,70 +1,60 @@
-# Prediction Market Trading
+# trader-bot
 
-Research on Kalshi and Polymarket game markets. **Paper / observe-only:** nothing here logs in, holds keys or places
-orders. Every request is a public, read-only one.
+Research on Kalshi and Polymarket game markets. **Paper testing only:** nothing here places orders. Downloads use public,
+read-only data. The live feeds need API keys only to *watch* prices.
 
-## Run the live NBA scanner on Windows
+Website (results and progress): https://ninjacad.github.io/trader-bot/
 
-1. Install Python 3.11 or newer from https://www.python.org/downloads/ and tick **Add python.exe to PATH**.
-2. Install Git from https://git-scm.com/download/win (or skip Git: on the GitHub page use Code > Download ZIP and unzip it).
-3. Keep the PC awake while it runs: Settings > System > Power > Sleep = **Never** (on a laptop, plug it in and leave the lid open).
-4. Open Command Prompt and run:
+## Folders
 
-   ```
-   git clone https://github.com/NinjaCad/trader-bot.git
-   cd trader-bot\hedge\live
-   start_windows.bat
-   ```
-
-**Required: API keys for the live feeds.** Prices come only from both sites' live feeds (instant updates), and both
-sites only stream prices to accounts with an API key. In `hedge\live`, copy `keys.env.example` to `keys.env`, fill in your Kalshi and Polymarket US
-keys (instructions inside), save the Kalshi private key file there as `kalshi_private_key.pem`, then run once:
+Two folders side by side. The repo folder holds only what is on GitHub. Everything else goes in `trader-bot-data`,
+which the scripts create next to the repo (change it with the `TRADER_DATA` setting).
 
 ```
-pip install -r requirements.txt
+trader-bot/                  this repo, same on every computer
+  common.py                  folder locations, downloads, fees
+  backtest/                  universal backtest: engine.py (strategies + sources), run.py, compare_sources.py
+  fetch/                     downloaders for past games (download_nba.bat runs them all)
+  live/                      live scanner and WebSocket feeds (start_windows.bat / start.sh)
+  longshot/                  Polymarket long-shot test and practice bets
+  tools/                     site_progress.py (website numbers), move_data_out.py (one-time move to the new layout)
+  docs/                      website (index.html + data/), CONTEXT.md, STRATEGIES.md, SPORTS_TO_DOWNLOAD.md
+trader-bot-data/             this computer only, never on GitHub
+  keys/                      keys.env and kalshi_private_key.pem
+  past_games/                by_second/, by_second_2025_26/, nba_history_1min/, candles_1m/, tips.json
+  live_logs/                 one folder per recorded night
+  results/                   backtest output
+  longshot/                  long-shot cache and positions.csv
 ```
 
-`start_windows.bat` starts the feeds and the scanner (which finds the games and records trades, scores and results), and `python feed_report.py` shows what they caught.
-`keys.env` and `.pem` files are never uploaded to GitHub. Never share them: they belong to your accounts.
+## Setup (Windows)
 
-Start it before the first tip-off (often 4 PM Pacific). It records that night's games in the background, then stops when all
-of them settle or after 8 hours. Run it again each game night. If it gets interrupted, run it again and it continues.
-Run it on one computer at a time: each computer keeps its own logs.
+1. Install Python 3.11+ (tick **Add python.exe to PATH**) and Git.
+2. `git clone https://github.com/NinjaCad/trader-bot.git`, then `cd trader-bot` and `pip install -r requirements.txt`.
+3. For the live feeds: copy `live\keys.env.example` to `..\trader-bot-data\keys\keys.env`, fill it in, and put the Kalshi
+   key file next to it as `kalshi_private_key.pem`. Never share these files.
 
-To stop early, run `stop_windows.bat`. To see results, during or after the games:
+## Everyday use
 
-```
-python report.py
-python report.py 2026-12-16
-```
+| What | Command |
+|---|---|
+| Record tonight's games | `live\start_windows.bat` (stop: `live\stop_windows.bat`) |
+| Night report / summary | `python live\report.py` / `live\summary.bat` |
+| Download past NBA games | `fetch\download_nba.bat` |
+| List strategies | `python backtest\run.py --list` |
+| Backtest any data | `python backtest\run.py --source second --folder by_second --series KXNBAGAME` |
+| Backtest a live night | `python backtest\run.py --source live --folder 2026-12-16-corrected` |
+| Live vs past check | `python backtest\compare_sources.py 2026-12-16-corrected` |
+| Update the website | `python tools\site_progress.py`, then commit and push `docs/data` |
 
-The first line shows the latest night, the second a chosen one. No extra packages are needed.
-On a Mac, use `./start.sh`, `./stop.sh` and `python3 report.py` instead.
+On a Mac use `python3` and `live/start.sh`.
 
-## What each file does
+## Adding a strategy
 
-Logs, downloaded data and result files are not in this repo; the scripts create them.
+Write one function in `backtest/engine.py` and add it to `STRATEGIES`. It then runs on every source (live recordings,
+per-second trades, 1-minute candles), every sport and every season, and its result appears on the website.
 
-**`hedge/live/` - live scanner**
-- `scanner.py` - finds tonight's NBA games on both sites and records Kalshi trades, scores and results
-- `feeds.py` - live WebSocket order books from both sites (needs API keys in `keys.env`)
-- `feed_report.py` - what the live feeds caught, timed to the millisecond
-- `report.py` - was buying both teams ever under $1 after fees, and would resting limit orders have filled?
-- `summary.py` (double-click `summary.bat`) - trades, money spent and paper profit for each strategy, per night and in total
-- `start_windows.bat`, `stop_windows.bat`, `start.sh`, `stop.sh` - start and stop it in the background
+## Fees
 
-**`hedge/` - tests on past games** (results: `docs/STRATEGIES.md`)
-- `download_nba.bat` - double-click to download NBA trades by the second; safe to stop and restart
-- `second_fetch.py`, `season_fetch.py` - the downloads it runs: last 37 days, and the 2025-26 season with real tip-off times
-- `second_test.py` - strategies on by-the-second data, one report per sport
-- `live_vs_past.py` - same games seen live, by the second and in 1-minute candles
-- `candle_check.py`, `season_survey.py` - what 1-minute candles hide; which past seasons Kalshi has
-- `nba_history_fetch.py`, then `nba_history_test.py` - 1,871 NBA games in 1-minute candles
-
-**Top folder - longshot test (buy No on 1-10c outcomes, $10 fake per bet)**
-- `backtest.py fetch`, then `backtest.py run` - past resolved markets
-- `paper.py scan`, `settle` or `report` - fake-money log of live Polymarket US markets
-- `common.py` - shared download and fee code
-
-Fees used by the longshot test: `theta x contracts x p x (1-p)`, theta = 0.11 for Polymarket US app/web traders under $10k of
-30-day volume, 0.0695 for API orders (docs.polymarket.us/fees, checked 2026-12-14).
+Kalshi taker 0.07·p·(1−p), maker about 0.0175·p·(1−p) on NBA, NHL, college basketball and tennis.
+Polymarket US: theta·p·(1−p), theta 0.11 (app, under $10k/month), 0.0695 (API).

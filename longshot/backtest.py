@@ -14,11 +14,13 @@ Usage: python3 backtest.py fetch   # download + cache data (slow, resumable)
 import json, os, sys, random, time, threading, statistics as st
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common import get_json, taker_fee_per_contract, THETA_DEFAULT, THETA_WORST, THETA_API
 
 GAMMA = "https://gamma-api.polymarket.com/markets/keyset"     # offset paging is capped, keyset is not
 HIST = "https://data-api.polymarket.com/v2/prices-history"   # CLOB prices-history was retired (HTTP 410)
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+from common import folder
+DATA = folder("longshot", "backtest_cache")
 os.makedirs(DATA, exist_ok=True)
 MKT_FILE = os.path.join(DATA, "closed_markets.json")
 WIN_DIR = os.path.join(DATA, "windows"); os.makedirs(WIN_DIR, exist_ok=True)

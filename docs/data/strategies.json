@@ -1,0 +1,200 @@
+{
+ "updated": "2026-12-19",
+ "note": "Paper testing only. No real money was bet. Hand-kept log; backtest/run.py adds new runs to results.json.",
+ "strategies": [
+  {
+   "cat": "past",
+   "market": "Kalshi",
+   "name": "Two-sided hedge, both bets at 47.6c or less, market orders",
+   "data": "1,860 NBA, NHL, college basketball and tennis games, Nov 10 - Dec 15 (1-minute bars)",
+   "result": "-4.3%",
+   "verdict": "loses",
+   "why": "A completed pair pays 1-5c after fees, but a missed second bet loses up to 47c. Misses happen too often.",
+   "group": "Two-sided hedge (47-48c)"
+  },
+  {
+   "cat": "past",
+   "market": "Both",
+   "name": "Same hedge, across both sites, live games only",
+   "data": "583 games matched on Kalshi and Polymarket, last 35 days (1-minute bars)",
+   "result": "-2.7%",
+   "verdict": "loses",
+   "why": "Busier live games help a little, not enough.",
+   "group": "Two-sided hedge across sites"
+  },
+  {
+   "cat": "past",
+   "market": "Both",
+   "name": "Hedge starting at halftime, game still close",
+   "data": "Same games (1-minute bars)",
+   "result": "-6.6%",
+   "verdict": "dropped",
+   "why": "Less game left for the price to swing back, so the second bet fills less often.",
+   "group": "Halftime hedge"
+  },
+  {
+   "cat": "past",
+   "market": "Both",
+   "name": "Tennis hedge, one site and across sites",
+   "data": "Tennis matches, last 35 days (1-minute bars)",
+   "result": "-7.3% (cross-site live)",
+   "verdict": "dropped",
+   "why": "Fewer swings back and forth; some Polymarket tennis prices were bad data.",
+   "group": "Tennis hedge, one site and across sites"
+  },
+  {
+   "cat": "past",
+   "market": "Kalshi",
+   "name": "Hedge with limit orders",
+   "data": "Same games, with individual trades",
+   "result": "Positive only with best-case fills",
+   "verdict": "loses",
+   "why": "Limit orders fill when the price moves against you. With realistic queues the gain disappears.",
+   "group": "Hedge with limit orders"
+  },
+  {
+   "cat": "past",
+   "market": "Kalshi",
+   "name": "Liquidity and blowout filters (64 combinations)",
+   "data": "Same games, earlier days to pick, later days to test",
+   "result": "None made money on test days",
+   "verdict": "loses",
+   "why": "Filters that looked good on earlier days were fitting luck.",
+   "group": "Liquidity and blowout filters (64 combinations)"
+  },
+  {
+   "cat": "past",
+   "market": "Kalshi",
+   "name": "47c hedge, full NBA history",
+   "data": "1,871 NBA games (1-minute bars)",
+   "result": "about -$3 to -$4 per game (100 contracts)",
+   "verdict": "loses",
+   "why": "Biggest sample we have for the hedge.",
+   "group": "Two-sided hedge (47-48c)"
+  },
+  {
+   "cat": "past",
+   "market": "Kalshi",
+   "name": "Big favorite 85c+ at tip-off",
+   "data": "1,871 NBA games (1-minute bars)",
+   "result": "+$1.33/game older, +$5.47/game this season",
+   "verdict": "unproven",
+   "why": "Positive but within the margin of error.",
+   "group": "Big favorite 85c+ at tip-off"
+  },
+  {
+   "cat": "past",
+   "market": "Kalshi",
+   "name": "Favorite first reaches 80c / 90c / 95c, hold",
+   "data": "210 NBA games since Nov 10 (by the second, early look)",
+   "result": "-2.2% / +0.3% / +2.6%",
+   "verdict": "unproven",
+   "why": "Far fewer than the ~1,800 bets needed to tell a 2c edge from luck. Full test running on the PC.",
+   "group": "Favorite first reaches 80c / 90c / 95c, hold"
+  },
+  {
+   "cat": "past",
+   "market": "Polymarket",
+   "name": "Buy 90-99c favorites, all markets (long-shot fade)",
+   "data": "Polymarket markets that ended since Jan 2024: 4,860 / 1,711 / 931 bets",
+   "result": "-2.3% (1 day) / -1.2% (7 days) / ~0% (30 days)",
+   "verdict": "loses",
+   "why": "Favorites are priced about right; the fee and 1c slippage take the rest.",
+   "group": "Long-shot fade (90-99c favorites)"
+  },
+  {
+   "cat": "live",
+   "market": "Both",
+   "name": "Hedge from tip-off, 47c, strict fills",
+   "data": "Dec 16, 13 NBA games (recorded order books)",
+   "result": "+$7.11 on $897.68 (+0.3%)",
+   "verdict": "unproven",
+   "why": "Break-even. One night is too little.",
+   "group": "Two-sided hedge (47-48c)"
+  },
+  {
+   "cat": "live",
+   "market": "Both",
+   "name": "Hedge from tip-off, 48c",
+   "data": "Dec 16, 13 NBA games",
+   "result": "+$46.36 on $958.44 (+4.3%)",
+   "verdict": "unproven",
+   "why": "Past data says this hedge loses over time. Likely luck.",
+   "group": "Two-sided hedge (47-48c)"
+  },
+  {
+   "cat": "live",
+   "market": "Both",
+   "name": "Halftime hedge",
+   "data": "Dec 16, 13 NBA games",
+   "result": "-$21.50 (47c), -$24.50 (48c)",
+   "verdict": "dropped",
+   "why": "Too little game left.",
+   "group": "Halftime hedge"
+  },
+  {
+   "cat": "live",
+   "market": "Both",
+   "name": "25c sell rule",
+   "data": "Dec 16, 13 NBA games",
+   "result": "-$66.78 on $707.94 (-9.4%)",
+   "verdict": "loses",
+   "why": "Sells games that would have swung back.",
+   "group": "25c sell rule"
+  },
+  {
+   "cat": "live",
+   "market": "Both",
+   "name": "Lock 1c profit on either site",
+   "data": "Dec 16, 13 NBA games",
+   "result": "-$25.61 on $1,125.61 (-2.3%)",
+   "verdict": "loses",
+   "why": "Fees eat a 1c edge; one-sided misses still lose.",
+   "group": "Lock in 1c profit"
+  },
+  {
+   "cat": "live",
+   "market": "Kalshi",
+   "name": "Big favorite 85c+ at tip-off",
+   "data": "Dec 16, 13 NBA games",
+   "result": "+$22.53 on $177.47 (+12.7%), 2 bets",
+   "verdict": "unproven",
+   "why": "Two bets mean nothing yet.",
+   "group": "Big favorite 85c+ at tip-off"
+  },
+  {
+   "cat": "live",
+   "market": "Both",
+   "name": "Buy both sides across sites for under $1",
+   "data": "Dec 16, 13 NBA games",
+   "result": "55 chances, typically 68 ms long",
+   "verdict": "loses",
+   "why": "Gone faster than any person or scan can act.",
+   "group": "Buy both sides across sites for under $1"
+  },
+  {
+   "cat": "live",
+   "market": "Polymarket",
+   "name": "Practice bets on 90-99c favorites",
+   "data": "461 fake $10 bets, Polymarket US live prices, Dec 15",
+   "result": "119 settled: 114 won, -$5.02 on $1,190 (-0.4%)",
+   "verdict": "unproven",
+   "why": "One loss wipes out about 10 wins. 342 bets still open.",
+   "group": "Long-shot fade (90-99c favorites)"
+  }
+ ],
+ "checks": [
+  {
+   "name": "Per-second past data vs live recording (Dec 16)",
+   "result": "Same win/loss in 79 of 80 bets"
+  },
+  {
+   "name": "1-minute candles vs live recording (Dec 16)",
+   "result": "Same in 73 of 74, but missed 6 bets; wrong sign on 1c locks"
+  },
+  {
+   "name": "Real tip-off vs scheduled time",
+   "result": "0-17 minutes later (median 10); tests now use ESPN tip-offs"
+  }
+ ]
+}

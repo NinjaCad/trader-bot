@@ -3,7 +3,8 @@
 cost under $1 after fees. Usage: python feed_report.py [YYYY-MM-DD]  (default: latest night)."""
 import csv, datetime as dt, glob, json, os, statistics as st, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = os.path.join(HERE, "logs", sys.argv[1]) if len(sys.argv) > 1 else max(glob.glob(os.path.join(HERE, "logs", "20*")))
+sys.path.insert(0, os.path.dirname(HERE)); from common import LIVE_LOGS
+D = sys.argv[1] if len(sys.argv) > 1 and os.path.isabs(sys.argv[1]) else os.path.join(LIVE_LOGS, sys.argv[1]) if len(sys.argv) > 1 else max(glob.glob(os.path.join(LIVE_LOGS, "20*")))
 f = lambda n: os.path.join(D, n)
 ep = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
 st_ = json.load(open(f("feed_status.json"))) if os.path.exists(f("feed_status.json")) else {}

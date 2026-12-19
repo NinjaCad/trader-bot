@@ -4,7 +4,7 @@ for the games scanner.py found tonight, and logs every moment buying both teams 
 sites costs less than $1 after fees, timed to the millisecond.
 
 No order code here. Both sites only allow their live feeds with an API key (auth per docs.polymarket.us agent skill and kalshi.com/AGENTS.md), so this needs keys:
-put them in hedge/live/keys.env (never committed; see keys.env.example). Treat the keys like
+put them in trader-bot-data/keys/keys.env (never committed; see keys.env.example). Treat the keys like
 passwords: they belong to your accounts and could be used to trade if someone else got them.
 
 Runs next to scanner.py (start_windows.bat / start.sh start both). Writes to logs/<date>/:
@@ -14,7 +14,8 @@ Runs next to scanner.py (start_windows.bat / start.sh start both). Writes to log
 """
 import argparse, asyncio, base64, csv, datetime as dt, glob, json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOGS = os.path.join(HERE, "logs"); STOPFILE = os.path.join(LOGS, "stop.request"); PIDFILE = os.path.join(LOGS, "feeds.pid")
+sys.path.insert(0, os.path.dirname(HERE)); from common import LIVE_LOGS, KEYS_DIR
+LOGS = LIVE_LOGS; os.makedirs(LOGS, exist_ok=True); STOPFILE = os.path.join(LOGS, "stop.request"); PIDFILE = os.path.join(LOGS, "feeds.pid")
 KWS = "wss://api.elections.kalshi.com/trade-api/ws/v2"; KPATH = "/trade-api/ws/v2"
 K_TAKER = 0.07; THETAS = (0.0695, 0.095, 0.11, 0.117)
 
@@ -22,7 +23,7 @@ def log(*a): print(dt.datetime.now().strftime("%H:%M:%S"), *a, flush=True)
 def now_iso(): return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
 
 def load_keys():
-    k = dict(os.environ); f = os.path.join(HERE, "keys.env")
+    k = dict(os.environ); f = os.path.join(KEYS_DIR, "keys.env")
     if os.path.exists(f):
         for line in open(f, encoding="utf-8"):
             line = line.strip()
@@ -149,7 +150,7 @@ async def kalshi(S, keys, stop):
     kid, kpath = keys.get("KALSHI_KEY_ID"), keys.get("KALSHI_PRIVATE_KEY_PATH")
     if not (kid and kpath):
         S.status["K"] = "off: no KALSHI_KEY_ID / KALSHI_PRIVATE_KEY_PATH in keys.env"; log(S.status["K"]); return
-    if not os.path.isabs(kpath): kpath = os.path.join(HERE, kpath)
+    if not os.path.isabs(kpath): kpath = os.path.join(KEYS_DIR, kpath)
     backoff = 1
     while not stop():
         try:

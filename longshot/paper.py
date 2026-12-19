@@ -11,11 +11,13 @@ the spread as a taker and pay the US taker fee on top.
 import csv, os, re, statistics, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common import get_json, taker_fee_per_contract, THETA_DEFAULT
 
 GW = "https://gateway.polymarket.us/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG = os.path.join(HERE, "positions.csv")
+from common import folder
+LOG = os.path.join(folder("longshot"), "positions.csv")
 STAKE = 10.0            # fake dollars per bet
 LO, HI = 0.01, 0.10     # Yes price band (mid)
 MAX_SPREAD = 0.03       # skip markets with Yes spread wider than 3c

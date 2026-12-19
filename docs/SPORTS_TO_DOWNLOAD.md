@@ -1,6 +1,6 @@
 # Sports and seasons to download next (Kalshi public trade history, by the second)
 
-Counted 2026-12-17 with `hedge/season_survey.py`. "Games" = all listed games that month range, some thinly traded.
+Counted 2026-12-17 with `fetch/season_survey.py`. "Games" = all listed games that month range, some thinly traded.
 Seasons are grouped by calendar month, so a few preseason or late games may be included.
 
 | Order | Sport and season | Months | Games | Why |
@@ -20,5 +20,5 @@ Skip for now: women's college basketball, CS2, Valorant and boxing (most games a
 
 Notes
 - Kalshi's history for these sports starts around April-May 2025, so 2024-25 seasons are not available in full.
-- Older games (seen on games from Dec 2025 and Apr 2026) have no scheduled start time in Kalshi's data; `hedge/season_fetch.py` adds the real tip-off from ESPN's play-by-play (NBA so far).
+- Older games (seen on games from Dec 2025 and Apr 2026) have no scheduled start time in Kalshi's data; `fetch/season_fetch.py` adds the real tip-off from ESPN's play-by-play (NBA so far).
 - Keep one full season per sport unused while choosing rules, then test the final rule on it once.
